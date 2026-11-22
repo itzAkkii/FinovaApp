@@ -46,12 +46,11 @@ public class FundManagementServiceImpl implements FundManagementService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 
 		FinFundTransactionDetails finFundTransactionDetails = new FinFundTransactionDetails();
-		finFundTransactionDetails
-				.setFundId("FUND" + this.finUtils.dateFormat() + this.finUtils.generateRandomString(2));
+		finFundTransactionDetails.setFundId("FUND" + this.finUtils.dateFormat() + this.finUtils.generateRandomString(2));
 
 		String txnId = "CUST" + this.finUtils.getDateyyyyMMddHHmmss() + this.finUtils.generateRandomString(4);
 		finFundTransactionDetails.setTransactionId(txnId);
@@ -75,7 +74,7 @@ public class FundManagementServiceImpl implements FundManagementService {
 		FinFundTransactionDetails savedFinTxnDetails = Optional
 				.of(this.fundManagementRepository.save(finFundTransactionDetails)).orElseThrow(() -> {
 					log.error("[{}] ==> Failed Add Fund into DB", httpSession.getId());
-					return new FinovaException("FIN1002", "Internal issue! Please try later");
+					return new FinovaException("FIN2005");
 				});
 		log.debug("[{}] ==> Fund Saved into Database : {}", httpSession.getId(), savedFinTxnDetails);
 
@@ -113,7 +112,7 @@ public class FundManagementServiceImpl implements FundManagementService {
 		FinTransactionDetails savedTransaction = Optional.of(this.transactionRepository.save(finTransactionDetails))
 				.orElseThrow(() -> {
 					log.error("[{}] ==> Failed to save Transaction to Database", httpSession.getId());
-					return new FinovaException("FIN1002", "Internal issue! Please try later");
+					return new FinovaException("FIN2005");
 				});
 
 		log.debug("[{}] ==> Transaction Saved into Database Successfully : {}", httpSession.getId(), savedTransaction);
@@ -128,7 +127,7 @@ public class FundManagementServiceImpl implements FundManagementService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 
 		return Optional.ofNullable(this.fundManagementRepository.getAllFunds(finovaUserDetails.getUserId()))
@@ -142,23 +141,19 @@ public class FundManagementServiceImpl implements FundManagementService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 
-		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
-
 		String fundId = request.getFundId();
-
 		if (fundId == null || fundId.isBlank()) {
-			throw new FinovaException("FIN1002", "Fund ID not found");
+			throw new FinovaException("FIN1007");
 		}
 
 		FinFundTransactionDetails existingFundDetails = fundManagementRepository.findById(fundId)
-				.orElseThrow(() -> new FinovaException("FIN1002", "Fund Not Found"));
+				.orElseThrow(() -> new FinovaException("FIN2005"));
 
-		// Validate fund ownership
 		if (!existingFundDetails.getUserId().equals(finovaUserDetails.getUserId())) {
-			throw new FinovaException("FIN1002", "Invalid Fund Details");
+			throw new FinovaException("FIN6000");
 		}
 
 		BigDecimal totalAmount = new BigDecimal(existingFundDetails.getTotalAmount());
@@ -168,24 +163,23 @@ public class FundManagementServiceImpl implements FundManagementService {
 						: new BigDecimal(existingFundDetails.getRepaidAmount());
 
 		if (request.getPaidAmount() == null || request.getPaidAmount().isBlank()) {
-			throw new FinovaException("FIN1002", "Paid Amount is required");
+			throw new FinovaException("FIN3202");
 		}
 
 		BigDecimal currentPayment = new BigDecimal(request.getPaidAmount());
 
 		if (currentPayment.compareTo(BigDecimal.ZERO) <= 0) {
-			throw new FinovaException("FIN1002", "Payment must be greater than zero");
+			throw new FinovaException("FIN3207");
 		}
 
 		BigDecimal updatedPaidAmount = alreadyPaid.add(currentPayment);
 
 		if (updatedPaidAmount.compareTo(totalAmount) > 0) {
-			throw new FinovaException("FIN1002", "Payment exceeds remaining amount");
+			throw new FinovaException("FIN3207");
 		}
 
 		BigDecimal remainingAmount = totalAmount.subtract(updatedPaidAmount);
 
-		// Update fund payment details
 		existingFundDetails.setRepaidAmount(updatedPaidAmount.toString());
 		existingFundDetails.setRemainingAmount(remainingAmount.toString());
 
@@ -197,7 +191,6 @@ public class FundManagementServiceImpl implements FundManagementService {
 
 		existingFundDetails.setTxnDate(finUtils.getDate());
 
-		// Update fund status based on remaining amount
 		existingFundDetails.setFundStatus(remainingAmount.compareTo(BigDecimal.ZERO) == 0 ? "COMPLETED" : "ACTIVE");
 		existingFundDetails.setStatus("S");
 
@@ -205,11 +198,9 @@ public class FundManagementServiceImpl implements FundManagementService {
 		FinFundTransactionDetails savedFundDetails = fundManagementRepository.save(existingFundDetails);
 		log.debug("[{}] ==> Fund Updated Successfully ==> {}", httpSession.getId(), savedFundDetails);
 
-		// Create individual repayment transaction
 		FinTransactionDetails finTransactionDetails = new FinTransactionDetails();
 
 		String txnId = "CUST" + this.finUtils.getDateyyyyMMddHHmmss() + this.finUtils.generateRandomString(4);
-
 		finTransactionDetails.setFinTxnId("FIN" + this.finUtils.dateFormat() + this.finUtils.generateRandomString(2));
 
 		finTransactionDetails.setTransactionId(txnId);
@@ -229,7 +220,7 @@ public class FundManagementServiceImpl implements FundManagementService {
 			finTransactionDetails.setTransactionType("EXPENSE");
 			finTransactionDetails.setTransactionTitle("Repaid-Money");
 		} else {
-			throw new FinovaException("FIN1002", "Invalid Fund Type");
+			throw new FinovaException("FIN2005");
 		}
 
 		Optional.ofNullable(request.getDescription()).ifPresent(finTransactionDetails::setDescription);
@@ -240,11 +231,11 @@ public class FundManagementServiceImpl implements FundManagementService {
 		finTransactionDetails.setUserId(finovaUserDetails.getUserId());
 
 		log.debug("[{}] ==> Adding Repayment Transaction ==> {}", httpSession.getId(), finTransactionDetails);
-
 		FinTransactionDetails savedTransaction = transactionRepository.save(finTransactionDetails);
-
+		if(savedTransaction == null) {
+			throw new FinovaException("FIN2005");
+		}
 		log.debug("[{}] ==> Repayment Transaction Saved Successfully ==> {}", httpSession.getId(), savedTransaction);
-
 		return savedFundDetails;
 	}
 
@@ -255,18 +246,18 @@ public class FundManagementServiceImpl implements FundManagementService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
 
 		if (id == null) {
 			log.debug("[{}] Fund Id Not Found In Request:: ", httpSession.getId());
-			throw new FinovaException("FIN1002", "Internal issue! Please try later");
+			throw new FinovaException("FIN2005");
 		}
 
 		FinFundTransactionDetails existingFundDetails = this.fundManagementRepository.findById(id).orElseThrow(() -> {
 			log.debug("Financial event not found with ID: {}", id);
-			return new FinovaException("FIN1002", "Internal issue! Please try later");
+			return new FinovaException("FIN2005");
 		});
 
 		log.debug("[{}] Existing Fund Details Found {}:: ", httpSession.getId(), existingFundDetails);

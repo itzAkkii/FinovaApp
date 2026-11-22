@@ -52,20 +52,14 @@ public class TradingServiceImpl implements TradingService {
 	@Override
 	public TradingFundsDetails addMoney(AddMoneyRequest addMoneyRequest) {
 		log.debug("[{}] Trading Fund Service :: {}", httpSession.getId(), addMoneyRequest);
-		
+
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
-                .orElseThrow(() -> {
-                    log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
-                });
+				.orElseThrow(() -> {
+					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
+					return new FinovaException("FIN2001");
+				});
 
-
-		if (!requestValidator.validateDetailsforAddMoney(addMoneyRequest)) {
-			log.info("[{}] ==> Validation failed", httpSession.getId());
-			String respMessage = Optional.ofNullable((String) httpSession.getAttribute("respMsg"))
-					.orElse("Unknown error");
-			throw new FinovaException("FIN1002", respMessage);
-		}
+		this.requestValidator.validateDetailsforAddMoney(addMoneyRequest);
 
 		TradingFundsDetails addMoneyTXNDetails = new TradingFundsDetails();
 		addMoneyTXNDetails.setTradeTxnId("AM" + this.finUtils.dateFormat() + this.finUtils.generateRandomString(2));
@@ -89,7 +83,7 @@ public class TradingServiceImpl implements TradingService {
 		TradingFundsDetails moneyAdded = Optional.of(this.tradingFundsRepository.save(addMoneyTXNDetails))
 				.orElseThrow(() -> {
 					log.error("[{}] ==> Unable to Save Add Money Details", httpSession.getId());
-					throw new FinovaException("FIN1002", "Internal issue! Please try later");
+					throw new FinovaException("FIN2005");
 				});
 
 		FinTransactionDetails expenseDetails = new FinTransactionDetails();
@@ -126,7 +120,7 @@ public class TradingServiceImpl implements TradingService {
 		FinTransactionDetails savedTXNDetails = Optional.of(this.transactionRepository.save(expenseDetails))
 				.orElseThrow(() -> {
 					log.error("[{}] ==> Failed to save Transaction to Database", httpSession.getId());
-					return new FinovaException("FIN1002", "Internal issue! Please try later");
+					return new FinovaException("FIN2005");
 				});
 
 		log.debug("[{}] TXN Saved Successfully :: {}", httpSession.getId(), savedTXNDetails);
@@ -136,13 +130,20 @@ public class TradingServiceImpl implements TradingService {
 
 	public BigDecimal fetchTradingCapital() {
 		log.debug("[{}] Add Money Service :: ", httpSession.getId());
+		
+		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
+				.orElseThrow(() -> {
+					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
+					return new FinovaException("FIN2001");
+				});
+		log.debug("[{}] ==> finovaUserDetails {} ", httpSession.getId(), finovaUserDetails);
+
 		List<TradingFundsDetails> depositList = this.tradingFundsRepository.findAll();
 
 		if (depositList == null || depositList.isEmpty()) {
 			log.error("[{}] ==> Unable to fetch Add Money Details", httpSession.getId());
-			throw new FinovaException("FIN1002", "No Add Money details found");
+			throw new FinovaException("FIN4301");
 		}
-
 		BigDecimal totalCapital = depositList.stream().map(TradingFundsDetails::getAmount).filter(Objects::nonNull)
 				.map(BigDecimal::new).reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -154,29 +155,24 @@ public class TradingServiceImpl implements TradingService {
 	public List<FinTradingDetails> getRecentTrades() {
 		log.debug("[{}] GET Recent Trades Service", httpSession.getId());
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
-                .orElseThrow(() -> {
-                    log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
-                });
+				.orElseThrow(() -> {
+					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
+					return new FinovaException("FIN2001");
+				});
 		return finTradingRepository.findTop10RecentTrades(finovaUserDetails.getUserId());
 	}
 
 	@Override
 	public FinTradingDetails saveTrade(FinTradeRequest finTradeRequest) {
 		log.debug("[{}] Add Trade Service :: {}", httpSession.getId(), finTradeRequest);
-		
-		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
-                .orElseThrow(() -> {
-                    log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
-                });
 
-		if (!requestValidator.validateDetailsforSaveTrade(finTradeRequest)) {
-			log.info("[{}] ==> Validation failed", httpSession.getId());
-			String respMessage = Optional.ofNullable((String) httpSession.getAttribute("respMsg"))
-					.orElse("Unknown error");
-			throw new FinovaException("FIN1002", respMessage);
-		}
+		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
+				.orElseThrow(() -> {
+					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
+					return new FinovaException("FIN2001");
+				});
+
+		this.requestValidator.validateDetailsforSaveTrade(finTradeRequest);
 
 		FinTradingDetails finTradingDetails = new FinTradingDetails();
 		finTradingDetails.setTradeId("TRD" + this.finUtils.dateFormat() + this.finUtils.generateRandomString(2));
@@ -208,7 +204,7 @@ public class TradingServiceImpl implements TradingService {
 		FinTradingDetails savedTradingDetails = Optional.of(this.finTradingRepository.save(finTradingDetails))
 				.orElseThrow(() -> {
 					log.error("[{}] ==> Unable to Save Trading Details", httpSession.getId());
-					throw new FinovaException("FIN1002", "Internal issue! Please try later");
+					throw new FinovaException("FIN2005");
 				});
 
 		log.debug("[{}] Trade Saved Successfully :: {}", httpSession.getId(), savedTradingDetails);
@@ -220,20 +216,20 @@ public class TradingServiceImpl implements TradingService {
 		log.debug("[{}] Update Trade Service :: {}", httpSession.getId(), finTradingDetails);
 
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
-                .orElseThrow(() -> {
-                    log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
-                });
+				.orElseThrow(() -> {
+					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
+					return new FinovaException("MPAY1019");
+				});
 
 		if (finTradingDetails.getTradeId() == null) {
 			log.debug("[{}] Txn Id Not Found In Request:: ", httpSession.getId());
-			throw new FinovaException("FIN1002", "Internal issue! Please try later");
+			throw new FinovaException("FIN2001");
 		}
 
 		FinTradingDetails tradeHistory = this.finTradingRepository.findById(finTradingDetails.getTradeId())
 				.orElseThrow(() -> {
 					log.debug("Financial event not found with ID: {}", finTradingDetails.getTradeId());
-					return new FinovaException("FIN1002", "Event Not Found");
+					return new FinovaException("FIN7000");
 				});
 
 		tradeHistory.setMarket(finTradingDetails.getMarket());
@@ -307,12 +303,12 @@ public class TradingServiceImpl implements TradingService {
 	@Override
 	public BigDecimal getTotalCapital() {
 		log.debug("[{}] Get Total Capital Service", httpSession.getId());
-		
+
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
-                .orElseThrow(() -> {
-                    log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
-                });
+				.orElseThrow(() -> {
+					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
+					return new FinovaException("MPAY1019");
+				});
 
 		BigDecimal totalCapital = transactionRepository.getTradingCapital(finovaUserDetails.getUserId());
 		log.debug("[{}] Total Capital Fetched Successfully :: {}", httpSession.getId(), totalCapital);
@@ -322,14 +318,14 @@ public class TradingServiceImpl implements TradingService {
 	@Override
 	public List<FinTradingDetails> getTradeList() {
 		log.debug("[{}] GET List Of Trades", httpSession.getId());
-		
+
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
-                .orElseThrow(() -> {
-                    log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
-                });
+				.orElseThrow(() -> {
+					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
+					return new FinovaException("FIN2001");
+				});
 		log.debug("[{}] finovaUserDetails : {}", httpSession.getId(), finovaUserDetails);
-		
+
 		return finTradingRepository.getTradeList(finovaUserDetails.getUserId());
 	}
 }

@@ -53,7 +53,7 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 
 		log.debug("[{}] Journal Entry Type :: {}", httpSession.getId(), journalEntryDetails.getEntryType());
@@ -73,7 +73,7 @@ public class JournalServiceImpl implements JournalService {
 			log.debug("[{}] ==> Adding Diary to Database ==> {}", httpSession.getId(), finDiaryDetails);
 			Optional.of(this.finDiaryRepository.save(finDiaryDetails)).orElseThrow(() -> {
 				log.error("[{}] ==> Failed to save Dairy to Database", httpSession.getId());
-				return new FinovaException("FIN1002", "Internal issue! Please try later");
+				return new FinovaException("FIN2005");
 			});
 		} else {
 			finGoalDetails = new FinGoalDetails();
@@ -97,7 +97,7 @@ public class JournalServiceImpl implements JournalService {
 			log.debug("[{}] ==> Adding Financial Goal to Database ==> {}", httpSession.getId(), finGoalDetails);
 			Optional.of(this.finGoalRepository.save(finGoalDetails)).orElseThrow(() -> {
 				log.error("[{}] ==> Failed to save Goal to Database", httpSession.getId());
-				return new FinovaException("FIN1002", "Internal issue! Please try later");
+				return new FinovaException("FIN2005");
 			});
 		}
 
@@ -111,13 +111,13 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 
 		return Optional.ofNullable(this.finDiaryRepository.findDiaryList(finovaUserDetails.getUserId())).filter(list -> !list.isEmpty())
 				.orElseThrow(() -> {
 					log.error("[{}] ==> Diary Not Found", httpSession.getId());
-					return new FinovaException("FIN1002", "No Diary Entries Found");
+					return new FinovaException("FIN2005");
 				});
 	}
 
@@ -128,12 +128,12 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 
 		return Optional.ofNullable(this.finGoalRepository.findGoalList(finovaUserDetails.getUserId())).filter(list -> !list.isEmpty()).orElseThrow(() -> {
 			log.error("[{}] ==> Goals Not Found", httpSession.getId());
-			return new FinovaException("FIN1002", "No Financial Goals Found");
+			return new FinovaException("FIN2005");
 		});
 	}
 
@@ -144,18 +144,18 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
 
 		if (diaryId == null || diaryId.trim().isEmpty()) {
 			log.error("[{}] ==> Diary ID is null or empty", httpSession.getId());
-			throw new FinovaException("FIN1001", "Diary ID is required");
+			throw new FinovaException("FIN2005");
 		}
 		Optional<FinDiaryDetails> diaryOptional = this.finDiaryRepository.findById(diaryId);
 		if (diaryOptional.isEmpty()) {
 			log.error("[{}] ==> Diary Not Found :: {}", httpSession.getId(), diaryId);
-			throw new FinovaException("FIN1002", "Diary Entry Not Found");
+			throw new FinovaException("FIN4104");
 		}
 
 		FinDiaryDetails existingDiaryDetails = diaryOptional.get();
@@ -163,7 +163,7 @@ public class JournalServiceImpl implements JournalService {
 
 		Optional.of(this.finDiaryRepository.save(existingDiaryDetails)).orElseThrow(() -> {
 			log.error("[{}] ==> Failed to save Dairy to Database", httpSession.getId());
-			return new FinovaException("FIN1002", "Internal issue! Please try later");
+			return new FinovaException("FIN2005");
 		});
 
 		return existingDiaryDetails;
@@ -176,7 +176,7 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 
 		finEventDetails.set__FVE1("FIN" + this.finUtils.dateFormat() + this.finUtils.generateRandomString(2));
@@ -187,7 +187,7 @@ public class JournalServiceImpl implements JournalService {
 		log.debug("[{}] ==> Adding Event to Database", httpSession.getId());
 		Optional.of(this.finEventRepository.save(finEventDetails)).orElseThrow(() -> {
 			log.error("[{}] ==> Failed to save Dairy to Database", httpSession.getId());
-			throw new FinovaException("FIN1002", "Internal issue! Please try later");
+			throw new FinovaException("FIN2005");
 		});
 
 		log.debug("[{}] ==> Event Added Successfully ==> {}", httpSession.getId(), finEventDetails);
@@ -195,14 +195,12 @@ public class JournalServiceImpl implements JournalService {
 	}
 
 	public List<FinEventDetails> getAllEvents() {
-
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
-
 		return finEventRepository.findAll();
 	}
 
@@ -214,18 +212,18 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
 
 		if (event.get__FVE1() == null) {
 			log.debug("[{}] Event Id Not Found In Request:: ", httpSession.getId());
-			throw new FinovaException("FIN1002", "Internal issue! Please try later");
+			throw new FinovaException("FIN2005");
 		}
 
 		FinEventDetails existingEvent = finEventRepository.findById(event.get__FVE1()).orElseThrow(() -> {
 			log.debug("Financial event not found with ID: {}", event.get__FVE1());
-			return new FinovaException("FIN1002", "Event Not Found");
+			return new FinovaException("FIN4105");
 		});
 
 		existingEvent.set__FVE2(event.get__FVE2());
@@ -248,13 +246,13 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
 
 		FinEventDetails existingEvent = finEventRepository.findById(id).orElseThrow(() -> {
 			log.debug("Financial event not found with ID: {}", id);
-			return new FinovaException("FIN1002", "Internal issue! Please try later");
+			return new FinovaException("FIN4105");
 		});
 
 		log.debug("[{}] Existing Event Found {}:: ", httpSession.getId(), existingEvent);
@@ -273,21 +271,21 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 
 		String goalId = finGoalDetails.getGoalId();
 		if (goalId == null || goalId.isBlank()) {
-			throw new FinovaException("FIN1002", "Goal ID not found");
+			throw new FinovaException("FIN2005");
 		}
 
 		FinGoalDetails existingGoalDetails = this.finGoalRepository.findById(goalId).orElseThrow(() -> {
 			log.debug("Goal Not found with ID: {}", goalId);
-			return new FinovaException("FIN1002", "Goal Not Found");
+			return new FinovaException("FIN4108");
 		});
 
 		if (!existingGoalDetails.getUserId().equals(finovaUserDetails.getUserId())) {
-			throw new FinovaException("FIN1002", "Unauthorized access");
+			throw new FinovaException("FIN4109");
 		}
 
 		if (finGoalDetails.getCurrentAmount() != null && !finGoalDetails.getCurrentAmount().isBlank()) {
@@ -297,7 +295,7 @@ public class JournalServiceImpl implements JournalService {
 			BigDecimal changeAmount = new BigDecimal(finGoalDetails.getCurrentAmount().trim());
 			BigDecimal updatedAmount = existingAmount.add(changeAmount);
 			if (updatedAmount.compareTo(BigDecimal.ZERO) < 0) {
-				throw new FinovaException("FIN1002", "Withdrawal cannot exceed the current amount");
+				throw new FinovaException("FIN3207");
 			}
 
 			String targetValue = Optional.ofNullable(finGoalDetails.getTargetAmount()).filter(t -> !t.isBlank())
@@ -305,7 +303,7 @@ public class JournalServiceImpl implements JournalService {
 
 			if (targetValue != null && !targetValue.isBlank()
 					&& updatedAmount.compareTo(new BigDecimal(targetValue)) > 0) {
-				throw new FinovaException("FIN1002", "Current amount cannot exceed target amount");
+				throw new FinovaException("FIN4111");
 			}
 			existingGoalDetails.setCurrentAmount(updatedAmount.stripTrailingZeros().toPlainString());
 		}
@@ -329,14 +327,14 @@ public class JournalServiceImpl implements JournalService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-					return new FinovaException("MPAY1019", "Please login to access this service");
+					return new FinovaException("FIN2001");
 				});
 		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
 
 		String goalId = finGoalDetails.getGoalId();
 		FinGoalDetails existingGoalDetails = this.finGoalRepository.findById(goalId).orElseThrow(() -> {
 			log.debug("Goal not found with ID: {}", goalId);
-			return new FinovaException("FIN1002", "Internal issue! Please try later");
+			return new FinovaException("FIN4108");
 		});
 
 		log.debug("[{}] Existing Goal Found {}:: ", httpSession.getId(), existingGoalDetails);
@@ -346,7 +344,7 @@ public class JournalServiceImpl implements JournalService {
 		FinGoalDetails updatedFinGoalDetails = Optional.of(this.finGoalRepository.save(existingGoalDetails))
 				.orElseThrow(() -> {
 					log.error("[{}] ==> Failed to Update Goal to Database", httpSession.getId());
-					throw new FinovaException("FIN1002", "Internal issue! Please try later");
+					throw new FinovaException("FIN2005");
 				});
 
 		log.debug("[{}] Goal Deleted Service :: ", httpSession.getId());

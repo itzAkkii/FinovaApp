@@ -16,13 +16,16 @@ public class FinovaSessionManagerImpl implements FinovaSessionManager {
 	@Autowired
 	private HttpSession httpSession;
 
+	@SuppressWarnings("rawtypes")
 	private HashOperations hashOperations;
 
+	@SuppressWarnings("rawtypes")
 	public FinovaSessionManagerImpl(RedisTemplate redisTemplate) {
 		log.info("Redis Hash operations initialized successfully");
 		hashOperations = redisTemplate.opsForHash();
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public FinovaSessionUser getFinovaUser(String sessionId) {
 		log.info("[" + httpSession.getId() + "] ==> Getting Login User Information Using Session Id");
@@ -37,6 +40,7 @@ public class FinovaSessionManagerImpl implements FinovaSessionManager {
 		return finovaSessionUser;
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public String addFinovaUser(FinovaSessionUser finovaSessionUser) {
 		log.debug("[" + httpSession.getId() + "] ==> Adding User Information in Session");
@@ -54,6 +58,7 @@ public class FinovaSessionManagerImpl implements FinovaSessionManager {
 		}
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public String deleteFinovaUser(String sessionId) {
 		log.debug("[" + httpSession.getId() + "] ==> Delate Mpay session user service");

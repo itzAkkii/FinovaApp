@@ -42,12 +42,12 @@ public class TransactionServiceImpl implements TransactionService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
                 .orElseThrow(() -> {
                     log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    throw new FinovaException("MPAY1019", "Please login to access this service");
+                    throw new FinovaException("FIN2001");
                 });
 		String userId = finovaUserDetails.getUserId();
 		if(userId == null) {
 			log.debug("[{}] ==> User Id is Null ::", httpSession.getId());
-			throw new FinovaException("MPAY1019", "Internal issue! Please try later");
+			throw new FinovaException("FIN1004");
 		}
 		return transactionRepository.getTotalIncome(year, month, userId);
 	}
@@ -57,12 +57,12 @@ public class TransactionServiceImpl implements TransactionService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
                 .orElseThrow(() -> {
                     log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    throw new FinovaException("MPAY1019", "Please login to access this service");
+                    throw new FinovaException("FIN2001");
                 });
 		String userId = finovaUserDetails.getUserId();
 		if(userId == null) {
 			log.debug("[{}] ==> User Id is Null ::", httpSession.getId());
-			throw new FinovaException("MPAY1019", "Internal issue! Please try later");
+			throw new FinovaException("FIN1004");
 		}
 		return transactionRepository.getTotalExpense(year, month, userId);
 	}
@@ -72,12 +72,12 @@ public class TransactionServiceImpl implements TransactionService {
 	    FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 	            .orElseThrow(() -> {
 	                log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-	                return new FinovaException("MPAY1019", "Please login to access this service");
+	                return new FinovaException("FIN2001");
 	            });
 	    String userId = finovaUserDetails.getUserId();
 	    if (userId == null) {
 	        log.debug("[{}] ==> User Id is Null ::", httpSession.getId());
-	        throw new FinovaException("MPAY1019", "Internal issue! Please try later");
+	        throw new FinovaException("FIN1004");
 	    }
 	    return transactionRepository.getOverallBalance(userId);
 	}
@@ -96,7 +96,7 @@ public class TransactionServiceImpl implements TransactionService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
                 .orElseThrow(() -> {
                     log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
+                    return new FinovaException("FIN2001");
                 });
 
 		FinTransactionDetails finTransactionDetails = new FinTransactionDetails();
@@ -124,7 +124,7 @@ public class TransactionServiceImpl implements TransactionService {
 		FinTransactionDetails savedTransaction = Optional.of(this.transactionRepository.save(finTransactionDetails))
 				.orElseThrow(() -> {
 					log.error("[{}] ==> Failed to save Transaction to Database", httpSession.getId());
-					return new FinovaException("FIN1002", "Internal issue! Please try later");
+					return new FinovaException("FIN2005");
 				});
 
 		log.debug("[{}] ==> Transaction Saved into Database Successfully : {}", httpSession.getId(), savedTransaction);
@@ -138,7 +138,7 @@ public class TransactionServiceImpl implements TransactionService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
                 .orElseThrow(() -> {
                     log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
+                    return new FinovaException("FIN2001");
                 });
 		log.debug("[{}] ==> finovaUserDetails ==> {}", httpSession.getId(), finovaUserDetails);
 
@@ -157,11 +157,10 @@ public class TransactionServiceImpl implements TransactionService {
 				.ofNullable(transactionRepository.findTransactionReportByDate(formattedFromDate, formattedToDate))
 				.filter(list -> !list.isEmpty()).orElseThrow(() -> {
 					log.error("[{}] ==> Report Not Found", httpSession.getId());
-					return new FinovaException("FIN1002", "Report Not Found");
+					return new FinovaException("FIN4001");
 				});
 
 		log.debug("[{}] ==> Expense Fetched From Database Successfully : {}", httpSession.getId(), expenseReportByDateList);
-
 		return expenseReportByDateList;
 	}
 
@@ -172,7 +171,7 @@ public class TransactionServiceImpl implements TransactionService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
                 .orElseThrow(() -> {
                     log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
+                    return new FinovaException("FIN2001");
                 });
 		log.debug("[{}] ==> finovaUserDetails ==> {}", httpSession.getId(), finovaUserDetails);
 		
@@ -190,7 +189,7 @@ public class TransactionServiceImpl implements TransactionService {
 				.ofNullable(transactionRepository.getMonthlyReport(year, month)).filter(list -> !list.isEmpty())
 				.orElseThrow(() -> {
 					log.error("[{}] ==> No Report Found", httpSession.getId());
-					return new FinovaException("FIN1002", "Report Not Found");
+					return new FinovaException("FIN4001");
 				});
 
 		return monthlyReport;
@@ -203,23 +202,18 @@ public class TransactionServiceImpl implements TransactionService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
                 .orElseThrow(() -> {
                     log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("MPAY1019", "Please login to access this service");
+                    return new FinovaException("FIN2001");
                 });
 		log.debug("[{}] ==> finovaUserDetails ==> {}", httpSession.getId(), finovaUserDetails);
 
-		if (!requestValidator.validateDetailsforExpenseReportByCategory(expenseRequest)) {
-			log.info("[{}] ==> Validation failed", httpSession.getId());
-			String respMessage = Optional.ofNullable((String) httpSession.getAttribute("respMsg"))
-					.orElse("Unknown error");
-			throw new FinovaException("FIN1002", respMessage);
-		}
+		this.requestValidator.validateDetailsforExpenseReportByCategory(expenseRequest);
 
 		List<FinTransactionDetails> expenseReportByDateList = Optional
 				.ofNullable(transactionRepository.findExpenseReportByCategory(
 						expenseRequest.getTransactionTitle(), expenseRequest.getFromDate(), expenseRequest.getToDate()))
 				.filter(list -> !list.isEmpty()).orElseThrow(() -> {
 					log.error("[{}] ==> No Expense Report Found", httpSession.getId());
-					return new FinovaException("FIN1002", "No expense report found");
+					return new FinovaException("FIN4001");
 				});
 
 		log.debug("[{}] ==> Expense Fetched From Database Successfully : {}", httpSession.getId(),

@@ -36,7 +36,7 @@ public class ReportServiceImpl implements ReportService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
                 .orElseThrow(() -> {
                     log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("FIN1002", "Please login to access this service");
+                    return new FinovaException("FIN2001");
                 });
 		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
 		
@@ -76,7 +76,7 @@ public class ReportServiceImpl implements ReportService {
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
                 .orElseThrow(() -> {
                     log.debug("[{}] ==> Please login to access this service", httpSession.getId());
-                    return new FinovaException("FIN1002", "Please login to access this service");
+                    return new FinovaException("FIN2001");
                 });
 		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
 

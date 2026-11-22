@@ -53,7 +53,7 @@ public class CustomerRestController {
 
 	@PostMapping("/validation")
 	public ResponseEntity<Map<String, Object>> validateUserName(@RequestBody FinovaUserDetails finovaUserDetails) {
-		log.debug("[{}] ==> Service Called :: User Registration", httpSession.getId());
+		log.debug("[{}] ==> Service Called :: Mobile Validation", httpSession.getId());
 
 		FinovaUserDetails uservalidated = this.customerService.validateUser(finovaUserDetails);
 		Map<String, Object> responseData = new HashMap<>();
