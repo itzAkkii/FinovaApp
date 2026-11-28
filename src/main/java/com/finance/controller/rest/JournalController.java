@@ -34,7 +34,6 @@ public class JournalController {
 	private final JournalService journalService;
 
 	public JournalController(HttpSession httpSession, JournalService journalService) {
-
 		this.httpSession = httpSession;
 		this.journalService = journalService;
 	}
@@ -148,11 +147,19 @@ public class JournalController {
 	public String financialCalendar() {
 		return "calendar";
 	}
-
+	
 	@GetMapping("/events")
-	public ResponseEntity<List<FinEventDetails>> getAllEvents() {
-		List<FinEventDetails> events = journalService.getAllEvents();
-		return ResponseEntity.ok(events);
+	public ResponseEntity<Map<String, Object>> getAllEvents() {
+		log.debug("[{}] ==> Service Called :: Get List of Event in Calendar", httpSession.getId());
+
+		List<FinEventDetails> events = this.journalService.getAllEvents();
+
+		Map<String, Object> responseData = new HashMap<>();
+		responseData.put("RESP_STATUS", FinovaUtil.SUCCESS_RESP_MESSAGE);
+		responseData.put("RESP_CODE", FinovaUtil.SUCCESS_RESP_CODE);
+		responseData.put("respMessage", events);
+
+		return ResponseEntity.status(HttpStatus.OK).headers(RestApiController.getHeaders()).body(responseData);
 	}
 
 	@PostMapping("/add/event")

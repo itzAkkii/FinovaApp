@@ -514,6 +514,27 @@ textarea{resize:vertical;min-height:100px;line-height:1.7}
         messageTimers.set(messageElement, timer);
     }
 
+    // BACKEND ERROR HELPERS
+    // Shows whatever the backend sends in REASON (falls back to INFORMATION).
+
+    function backendMessage(data, fallback) {
+        return (data && (data.REASON || data.INFORMATION)) || fallback;
+    }
+
+    function isFailResponse(data) {
+        return data && data.RESP_STATUS &&
+            !["SUCCESS", "SUCCESSFUL"].includes(
+                String(data.RESP_STATUS).toUpperCase()
+            );
+    }
+
+    // Network errors (server down / no connection) throw a TypeError in fetch.
+    function errorText(error) {
+        return error instanceof TypeError
+            ? "Unable to reach the server. Please try again."
+            : error.message;
+    }
+
     // DATE UTILITIES
 
     function formatDateDisplay(date) {
@@ -985,22 +1006,10 @@ textarea{resize:vertical;min-height:100px;line-height:1.7}
 
             const data = await response.json().catch(() => ({}));
 
-            if (!response.ok) {
+            // Show exactly what the backend sends in REASON
+            if (!response.ok || isFailResponse(data)) {
                 throw new Error(
-                    data.INFORMATION ||
-                    data.message ||
-                    "Unable to save trade. Please check the entered details."
-                );
-            }
-
-            if (
-                data.RESP_STATUS &&
-                !["SUCCESS", "SUCCESSFUL"].includes(
-                    String(data.RESP_STATUS).toUpperCase()
-                )
-            ) {
-                throw new Error(
-                    data.INFORMATION || "Trade could not be saved."
+                    backendMessage(data, "Unable to save trade. Please try again.")
                 );
             }
 
@@ -1048,7 +1057,7 @@ textarea{resize:vertical;min-height:100px;line-height:1.7}
 
             console.error("Save Trade Error:", error);
 
-            showMessage(error.message, "error");
+            showMessage(errorText(error), "error");
 
         } finally {
 
@@ -1194,22 +1203,10 @@ textarea{resize:vertical;min-height:100px;line-height:1.7}
 
             const data = await response.json().catch(() => ({}));
 
-            if (!response.ok) {
+            // Show exactly what the backend sends in REASON
+            if (!response.ok || isFailResponse(data)) {
                 throw new Error(
-                    data.INFORMATION ||
-                    data.message ||
-                    "Unable to save deposit."
-                );
-            }
-
-            if (
-                data.RESP_STATUS &&
-                !["SUCCESS", "SUCCESSFUL"].includes(
-                    String(data.RESP_STATUS).toUpperCase()
-                )
-            ) {
-                throw new Error(
-                    data.INFORMATION || "Deposit could not be saved."
+                    backendMessage(data, "Unable to save deposit. Please try again.")
                 );
             }
 
@@ -1232,7 +1229,7 @@ textarea{resize:vertical;min-height:100px;line-height:1.7}
             showTransactionMessage(
                 message,
                 "Deposit Failed!",
-                error.message,
+                errorText(error),
                 "error"
             );
 
@@ -1312,22 +1309,10 @@ textarea{resize:vertical;min-height:100px;line-height:1.7}
 
             const data = await response.json().catch(() => ({}));
 
-            if (!response.ok) {
+            // Show exactly what the backend sends in REASON
+            if (!response.ok || isFailResponse(data)) {
                 throw new Error(
-                    data.INFORMATION ||
-                    data.message ||
-                    "Unable to save withdrawal."
-                );
-            }
-
-            if (
-                data.RESP_STATUS &&
-                !["SUCCESS", "SUCCESSFUL"].includes(
-                    String(data.RESP_STATUS).toUpperCase()
-                )
-            ) {
-                throw new Error(
-                    data.INFORMATION || "Withdrawal could not be saved."
+                    backendMessage(data, "Unable to save withdrawal. Please try again.")
                 );
             }
 
@@ -1350,7 +1335,7 @@ textarea{resize:vertical;min-height:100px;line-height:1.7}
             showTransactionMessage(
                 message,
                 "Withdrawal Failed!",
-                error.message,
+                errorText(error),
                 "error"
             );
 

@@ -216,8 +216,7 @@ public class TransactionServiceImpl implements TransactionService {
 					return new FinovaException("FIN4001");
 				});
 
-		log.debug("[{}] ==> Expense Fetched From Database Successfully : {}", httpSession.getId(),
-				expenseReportByDateList);
+		log.debug("[{}] ==> Expense Fetched From Database Successfully : {}", httpSession.getId(), expenseReportByDateList);
 		return expenseReportByDateList;
 	}
 

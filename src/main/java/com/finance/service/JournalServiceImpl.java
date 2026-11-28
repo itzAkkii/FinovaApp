@@ -1,5 +1,6 @@
 package com.finance.service;
 
+import com.finance.utils.FinovaUtil;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class JournalServiceImpl implements JournalService {
 
+	private static final int ACTIVE_STATUS = 0;
 	private final HttpSession httpSession;
 	private final FinUtils finUtils;
 	private final DailyDiaryRepository finDiaryRepository;
@@ -114,8 +116,8 @@ public class JournalServiceImpl implements JournalService {
 					return new FinovaException("FIN2001");
 				});
 
-		return Optional.ofNullable(this.finDiaryRepository.findDiaryList(finovaUserDetails.getUserId())).filter(list -> !list.isEmpty())
-				.orElseThrow(() -> {
+		return Optional.ofNullable(this.finDiaryRepository.findDiaryList(finovaUserDetails.getUserId()))
+				.filter(list -> !list.isEmpty()).orElseThrow(() -> {
 					log.error("[{}] ==> Diary Not Found", httpSession.getId());
 					return new FinovaException("FIN2005");
 				});
@@ -131,10 +133,11 @@ public class JournalServiceImpl implements JournalService {
 					return new FinovaException("FIN2001");
 				});
 
-		return Optional.ofNullable(this.finGoalRepository.findGoalList(finovaUserDetails.getUserId())).filter(list -> !list.isEmpty()).orElseThrow(() -> {
-			log.error("[{}] ==> Goals Not Found", httpSession.getId());
-			return new FinovaException("FIN2005");
-		});
+		return Optional.ofNullable(this.finGoalRepository.findGoalList(finovaUserDetails.getUserId()))
+				.filter(list -> !list.isEmpty()).orElseThrow(() -> {
+					log.error("[{}] ==> Goals Not Found", httpSession.getId());
+					return new FinovaException("FIN2005");
+				});
 	}
 
 	@Override
@@ -182,6 +185,7 @@ public class JournalServiceImpl implements JournalService {
 		finEventDetails.set__FVE1("FIN" + this.finUtils.dateFormat() + this.finUtils.generateRandomString(2));
 		finEventDetails.set__created_at(this.finUtils.getDate());
 		finEventDetails.set__created_at(this.finUtils.getDate());
+		finEventDetails.setStatus(FinovaUtil.ACTIVE_STATUS);
 		finEventDetails.setUserId(finovaUserDetails.getUserId());
 
 		log.debug("[{}] ==> Adding Event to Database", httpSession.getId());
@@ -195,13 +199,14 @@ public class JournalServiceImpl implements JournalService {
 	}
 
 	public List<FinEventDetails> getAllEvents() {
+
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
 					return new FinovaException("FIN2001");
 				});
-		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
-		return finEventRepository.findAll();
+
+		return finEventRepository.findByUserIdAndStatus(finovaUserDetails.getUserId(), FinovaUtil.ACTIVE_STATUS);
 	}
 
 	@Transactional
@@ -214,7 +219,6 @@ public class JournalServiceImpl implements JournalService {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
 					return new FinovaException("FIN2001");
 				});
-		log.debug("[{}] finovaUserDetails ==> :: {}", httpSession.getId(), finovaUserDetails);
 
 		if (event.get__FVE1() == null) {
 			log.debug("[{}] Event Id Not Found In Request:: ", httpSession.getId());
@@ -232,8 +236,9 @@ public class JournalServiceImpl implements JournalService {
 		existingEvent.set__FVE5(event.get__FVE5());
 		existingEvent.set__FVE6(event.get__FVE6());
 		existingEvent.setReminder(event.getReminder());
-		existingEvent.setStatus(event.getStatus());
+		existingEvent.setStatus(event.getStatus().toUpperCase());
 		existingEvent.setDesc(event.getDesc());
+		existingEvent.setUserId(finovaUserDetails.getUserId());
 
 		log.debug("[{}] Event Updated Successfully {}", httpSession.getId(), existingEvent);
 		return finEventRepository.save(existingEvent);
@@ -256,7 +261,7 @@ public class JournalServiceImpl implements JournalService {
 		});
 
 		log.debug("[{}] Existing Event Found {}:: ", httpSession.getId(), existingEvent);
-		existingEvent.setStatus("In-Active");
+		existingEvent.setStatus(FinovaUtil.INACTIVE_STATUS);
 		existingEvent.set__event_end_at(this.finUtils.getDate());
 		finEventRepository.save(existingEvent);
 

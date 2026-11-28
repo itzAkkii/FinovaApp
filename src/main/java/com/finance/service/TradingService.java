@@ -6,6 +6,7 @@ import java.util.List;
 import com.finance.entity.FinTradingDetails;
 import com.finance.entity.TradingFundsDetails;
 import com.finance.model.AddMoneyRequest;
+import com.finance.model.DailyTradingCalender;
 import com.finance.model.FinTradeRequest;
 
 public interface TradingService {
@@ -23,5 +24,7 @@ public interface TradingService {
 	BigDecimal getTotalCapital();
 
 	public List<FinTradingDetails> getTradeList();
+
+	public List<DailyTradingCalender> fetchDailyProfitLoss(int year, int month);
 
 }

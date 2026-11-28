@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finova - Checker / Maker</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --ink: #1e1b4b;
+    --text: #475569;
+    --muted: #94a3b8;
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--sans); }
+
+body {
+    min-height: 100vh;
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 6% 0%, rgba(124,58,237,0.14), transparent 38%),
+        radial-gradient(circle at 94% 14%, rgba(236,72,153,0.12), transparent 36%),
+        linear-gradient(135deg, #eef2ff, #fdf2f8, #ecfeff);
+    background-attachment: fixed;
+}
+:focus-visible { outline: 3px solid #a855f7; outline-offset: 2px; }
+
+/* HEADER */
+.header {
+    height: 75px;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
+    color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 45px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+}
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 27px; font-weight: 700; letter-spacing: 1.5px; }
+.logo-icon {
+    position: relative; width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(168,85,247,0.4);
+}
+.logo-f { color: #fff; font-family: var(--serif); font-size: 25px; font-weight: 700; line-height: 1; }
+.logo-leaf { position: absolute; top: 2px; right: 1px; width: 16px; height: 10px; background: linear-gradient(135deg, #86efac, #22c55e); border-radius: 100% 0 100% 0; transform: rotate(-25deg); }
+.logo-text span { color: #fbcfe8; }
+
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 40px; padding: 10px 20px; border: none; border-radius: 999px;
+    font-size: 13px; font-weight: 700; cursor: pointer; color: #fff;
+    transition: transform .25s ease, box-shadow .25s ease, opacity .25s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+.btn-back { color: #6d28d9; background: linear-gradient(135deg, #fff, #f5f3ff 60%, #fce7f3); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 6px 16px rgba(0,0,0,0.18); }
+.btn-approve { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 6px 16px rgba(16,185,129,0.35); }
+.btn-reject { background: linear-gradient(135deg, #be123c, #f43f5e); box-shadow: 0 6px 16px rgba(225,29,72,0.30); }
+.btn-ghost { background: #eef0f6; color: #334155; }
+.btn-primary { background: linear-gradient(135deg, #6d28d9, #8b5cf6, #c026d3); box-shadow: 0 6px 18px rgba(109,40,217,0.32); }
+
+/* MAIN */
+.container { max-width: 1300px; margin: 0 auto; padding: 40px 40px 60px; }
+.title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
+.title-row h1 { font-family: var(--serif); font-size: 36px; line-height: 1.15; }
+.title-row p { color: #64748b; font-size: 15px; margin-top: 8px; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.search {
+    padding: 11px 16px; min-width: 240px; border: 1.5px solid #ddd6fe; border-radius: 999px;
+    font-size: 13.5px; outline: none; background: #fff; color: #1e293b;
+}
+.search:focus { border-color: #8b5cf6; box-shadow: 0 0 0 4px rgba(139,92,246,0.14); }
+
+.stats { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+.stat {
+    padding: 12px 20px; border-radius: 16px; background: #fff; border: 1px solid #e8eaf3;
+    box-shadow: 0 4px 12px rgba(79,70,229,0.06); font-size: 12px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px;
+}
+.stat b { display: block; margin-top: 4px; font-family: var(--serif); font-size: 24px; color: var(--ink); letter-spacing: 0; }
+
+/* LIST */
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 22px; }
+.kyc-card {
+    position: relative; overflow: hidden; padding: 22px;
+    border-radius: 22px; background: linear-gradient(145deg, #fff, #f8f9ff);
+    border: 1.5px solid #e0e7ff; box-shadow: 0 10px 24px rgba(15,23,42,0.07);
+    transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s ease, opacity .4s ease;
+    animation: cardIn .5s cubic-bezier(.2,.8,.2,1) both;
+}
+.kyc-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: linear-gradient(90deg, #f59e0b, #ec4899); }
+.kyc-card:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(99,102,241,0.18); }
+.kyc-card.removing { opacity: 0; transform: scale(.94); }
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.kyc-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.kyc-avatar {
+    position: relative; flex: 0 0 72px; width: 72px; height: 72px; border-radius: 20px; overflow: hidden;
+    background: linear-gradient(135deg, #a78bfa, #ec4899 70%, #fb923c);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-family: var(--serif); font-size: 26px; font-weight: 700; cursor: zoom-in;
+    box-shadow: 0 8px 18px rgba(236,72,153,0.3);
+}
+.kyc-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.kyc-name { font-family: var(--serif); font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.kyc-id { margin-top: 4px; font-size: 12px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+.badge { display: inline-block; margin-top: 8px; padding: 4px 11px; border-radius: 20px; font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; }
+
+.kyc-rows { display: grid; gap: 8px; margin-bottom: 18px; }
+.kyc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.kyc-row span:first-child { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 10.5px; letter-spacing: 1px; padding-top: 2px; }
+.kyc-row span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+.kyc-actions { display: flex; gap: 10px; }
+.kyc-actions .btn { flex: 1; }
+
+.state { grid-column: 1 / -1; padding: 60px 20px; text-align: center; border-radius: 22px; background: #fff; border: 1px dashed #c4b5fd; color: #64748b; font-weight: 600; }
+.state.error { color: #be123c; background: #fff1f2; border-color: #fecdd3; }
+.state .big { display: block; font-size: 42px; margin-bottom: 10px; }
+
+/* MODALS */
+.overlay {
+    display: none; position: fixed; inset: 0; z-index: 9999; padding: 20px;
+    align-items: center; justify-content: center;
+    background: rgba(10,12,32,0.72); backdrop-filter: blur(8px);
+}
+.overlay.active { display: flex; animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.modal { width: 100%; max-width: 480px; padding: 28px; border-radius: 24px; background: #fff; box-shadow: 0 40px 100px rgba(8,6,40,0.5); animation: cardIn .35s ease; }
+.modal h3 { font-family: var(--serif); font-size: 22px; margin-bottom: 8px; }
+.modal p { color: #64748b; font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
+.modal textarea {
+    width: 100%; padding: 12px 14px; border: 1.5px solid #ddd6fe; border-radius: 12px;
+    font-size: 14px; resize: vertical; outline: none; color: #1e293b;
+}
+.modal textarea:focus { border-color: #8b5cf6; box-shadow: 0 0 0 4px rgba(139,92,246,0.14); }
+.modal-error { display: none; margin-top: 10px; color: #be123c; font-size: 12.5px; font-weight: 600; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.image-modal { max-width: 640px; padding: 14px; text-align: center; }
+.image-modal img { max-width: 100%; max-height: 75vh; border-radius: 14px; }
+
+/* TOAST */
+.toast-wrap { position: fixed; top: 90px; right: 24px; z-index: 99999; display: grid; gap: 10px; }
+.toast {
+    min-width: 260px; max-width: 360px; padding: 14px 18px; border-radius: 14px;
+    background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.12); font-size: 13px; font-weight: 700;
+    animation: cardIn .35s ease;
+}
+.toast.error { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+.toast small { display: block; margin-top: 4px; font-weight: 500; opacity: .85; }
+
+@media (max-width: 700px) {
+    .header { padding: 0 18px; }
+    .logo { font-size: 22px; }
+    .container { padding: 28px 16px 50px; }
+    .title-row h1 { font-size: 28px; }
+    .list { grid-template-columns: 1fr; }
+    .search { min-width: 0; width: 100%; }
+    .toast-wrap { left: 16px; right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+    <div class="logo">
+        <div class="logo-icon"><div class="logo-f">F</div><div class="logo-leaf"></div></div>
+        <div class="logo-text">FIN<span>OVA</span></div>
+    </div>
+    <button type="button" class="btn btn-back" onclick="window.location.href='/customer/home'">← Dashboard</button>
+</header>
+
+<main class="container">
+
+    <div class="title-row">
+        <div>
+            <h1>🛡️ Checker / Maker</h1>
+            <p>Review pending E-KYC submissions and approve or reject them.</p>
+        </div>
+        <div class="tools">
+            <input type="search" class="search" id="searchInput" placeholder="Search name, user ID or KYC ID..." aria-label="Search KYC list">
+            <button type="button" class="btn btn-primary" id="refreshBtn" onclick="loadPendingKyc()">↻ Refresh</button>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="stat">Pending<b id="statPending">0</b></div>
+        <div class="stat">Approved (this session)<b id="statApproved">0</b></div>
+        <div class="stat">Rejected (this session)<b id="statRejected">0</b></div>
+    </div>
+
+    <div class="list" id="kycList">
+        <div class="state"><span class="big">◌</span>Loading pending KYC list...</div>
+    </div>
+
+</main>
+
+<!-- REJECT / APPROVE CONFIRM MODAL -->
+<div class="overlay" id="actionOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="actionTitle">
+        <h3 id="actionTitle">Confirm</h3>
+        <p id="actionText"></p>
+        <div id="reasonWrap" style="display:none">
+            <textarea id="reasonInput" rows="3" maxlength="300" placeholder="Reason for rejection (required)"></textarea>
+        </div>
+        <div class="modal-error" id="actionError"></div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" onclick="closeActionModal()">Cancel</button>
+            <button type="button" class="btn" id="actionConfirmBtn" onclick="confirmAction()">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- IMAGE PREVIEW -->
+<div class="overlay" id="imageOverlay" onclick="this.classList.remove('active')">
+    <div class="modal image-modal" onclick="event.stopPropagation()">
+        <img id="previewImg" alt="Profile picture">
+    </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+<script>
+
+/* =========================
+   CONFIG
+========================= */
+
+/* GET -> { RESP_STATUS, DATA: [ { kycId, userId, userName, profilePicture, kycStatus, ... } ] } */
+const PENDING_KYC_API = "/customer/checker/maker";
+const PENDING_KYC_METHOD = "GET";
+
+/* POST { kycId, kycStatus, rejectionReason } */
+const KYC_APPROVE_API = "/customer/e-kyc/approve";
+
+/* Status codes (same as home.html: S/A/V = verified, F = failed) */
+const STATUS_APPROVED = "S";
+const STATUS_REJECTED = "F";
+
+let pendingList = [];
+let activeAction = null;   /* { kyc, type } */
+let approvedCount = 0;
+let rejectedCount = 0;
+
+
+/* =========================
+   HELPERS
+========================= */
+
+function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+}
+
+function show(value) {
+    return (value === null || value === undefined || String(value).trim() === "")
+        ? "—" : esc(value);
+}
+
+function detectImageMime(base64) {
+    if (base64.startsWith("/9j/")) return "image/jpeg";
+    if (base64.startsWith("iVBORw0KGgo")) return "image/png";
+    if (base64.startsWith("UklGR")) return "image/webp";
+    return "image/jpeg";
+}
+
+function pictureSrc(picture) {
+    if (!picture || typeof picture !== "string") return "";
+    return picture.startsWith("data:")
+        ? picture
+        : "data:" + detectImageMime(picture) + ";base64," + picture;
+}
+
+function formatDate(value) {
+    if (!value) return "—";
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? esc(value) : d.toLocaleString();
+}
+
+function toast(title, subtext, isError) {
+    const el = document.createElement("div");
+    el.className = "toast" + (isError ? " error" : "");
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.innerHTML = esc(title) + (subtext ? "<small>" + esc(subtext) + "</small>" : "");
+    document.getElementById("toastWrap").appendChild(el);
+    setTimeout(() => el.remove(), 5000);
+}
+
+/* the API may return an array, or an object holding the array */
+function toList(data) {
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.content)) return data.content;
+    if (data && Array.isArray(data.list)) return data.list;
+    return data ? [data] : [];
+}
+
+
+/* =========================
+   LOAD PENDING LIST
+========================= */
+
+async function loadPendingKyc() {
+
+    const list = document.getElementById("kycList");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    list.innerHTML = '<div class="state"><span class="big">◌</span>Loading pending KYC list...</div>';
+    refreshBtn.disabled = true;
+
+    try {
+
+        const response = await fetch(PENDING_KYC_API, {
+            method: PENDING_KYC_METHOD,
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+        });
+
+        let result = {};
+        try { result = await response.json(); } catch (e) { result = {}; }
+
+        if (!response.ok || String(result.RESP_STATUS).toUpperCase() === "FAIL") {
+            throw new Error(
+                result.REASON || result.INFORMATION ||
+                "Unable to load pending KYC list (HTTP " + response.status + ")."
+            );
+        }
+
+        pendingList = toList(result.DATA || result.data);
+
+        renderList();
+
+    } catch (error) {
+
+        console.error("Pending KYC Error:", error);
+
+        list.innerHTML = '<div class="state error"><span class="big">⚠️</span>' +
+            esc(error.message) + '</div>';
+
+        document.getElementById("statPending").textContent = "0";
+
+    } finally {
+        refreshBtn.disabled = false;
+    }
+}
+
+
+/* =========================
+   RENDER LIST
+========================= */
+
+function renderList() {
+
+    const list = document.getElementById("kycList");
+    const term = document.getElementById("searchInput").value.trim().toLowerCase();
+
+    document.getElementById("statPending").textContent = pendingList.length;
+
+    const filtered = pendingList.filter(k => {
+        if (!term) return true;
+        return [k.userName, k.userId, k.kycId, k.email]
+            .some(v => String(v ?? "").toLowerCase().includes(term));
+    });
+
+    if (!filtered.length) {
+        list.innerHTML = pendingList.length
+            ? '<div class="state"><span class="big">🔍</span>No results match your search.</div>'
+            : '<div class="state"><span class="big">🎉</span>No pending KYC requests. You are all caught up!</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map((k, i) => {
+
+        const src = pictureSrc(k.profilePicture);
+        const name = k.userName || "User";
+        const initials = name.trim().split(/\s+/).slice(0, 2)
+            .map(n => n.charAt(0).toUpperCase()).join("") || "U";
+        const index = pendingList.indexOf(k);
+
+        return `
+        <article class="kyc-card" style="animation-delay:${Math.min(i, 8) * 0.05}s" data-kyc-id="${esc(k.kycId)}">
+
+            <div class="kyc-head">
+                <div class="kyc-avatar" ${src ? `onclick="previewImage(${index})" title="Click to enlarge"` : ""}>
+                    ${esc(initials)}
+                    ${src ? `<img src="${esc(src)}" alt="Profile picture" onerror="this.remove()">` : ""}
+                </div>
+                <div>
+                    <div class="kyc-name">${esc(name)}</div>
+                    <div class="kyc-id">KYC ID: ${show(k.kycId)}</div>
+                    <span class="badge">⏳ Pending</span>
+                </div>
+            </div>
+
+            <div class="kyc-rows">
+                <div class="kyc-row"><span>User ID</span><span>${show(k.userId)}</span></div>
+                ${k.email ? `<div class="kyc-row"><span>Email</span><span>${show(k.email)}</span></div>` : ""}
+                <div class="kyc-row"><span>Submitted</span><span>${formatDate(k.createdAt || k.uploadedAt || k.updatedAt)}</span></div>
+            </div>
+
+            <div class="kyc-actions">
+                <button type="button" class="btn btn-approve" onclick="openActionModal(${index}, 'approve')">✓ Approve</button>
+                <button type="button" class="btn btn-reject" onclick="openActionModal(${index}, 'reject')">✕ Reject</button>
+            </div>
+
+        </article>`;
+
+    }).join("");
+}
+
+function previewImage(index) {
+    const k = pendingList[index];
+    if (!k) return;
+    document.getElementById("previewImg").src = pictureSrc(k.profilePicture);
+    document.getElementById("imageOverlay").classList.add("active");
+}
+
+
+/* =========================
+   APPROVE / REJECT MODAL
+========================= */
+
+function openActionModal(index, type) {
+
+    const kyc = pendingList[index];
+    if (!kyc) return;
+
+    activeAction = { kyc, type };
+
+    const isReject = type === "reject";
+
+    document.getElementById("actionTitle").textContent =
+        isReject ? "Reject E-KYC" : "Approve E-KYC";
+
+    document.getElementById("actionText").textContent =
+        (isReject ? "Reject" : "Approve") + " E-KYC for " +
+        (kyc.userName || "this user") + " (KYC ID: " + (kyc.kycId || "—") + ")?";
+
+    const reasonWrap = document.getElementById("reasonWrap");
+    reasonWrap.style.display = isReject ? "block" : "none";
+    document.getElementById("reasonInput").value = "";
+
+    const error = document.getElementById("actionError");
+    error.style.display = "none";
+
+    const btn = document.getElementById("actionConfirmBtn");
+    btn.className = "btn " + (isReject ? "btn-reject" : "btn-approve");
+    btn.textContent = isReject ? "Reject" : "Approve";
+    btn.disabled = false;
+
+    document.getElementById("actionOverlay").classList.add("active");
+
+    if (isReject) {
+        document.getElementById("reasonInput").focus();
+    }
+}
+
+function closeActionModal() {
+    document.getElementById("actionOverlay").classList.remove("active");
+    activeAction = null;
+}
+
+async function confirmAction() {
+
+    if (!activeAction) return;
+
+    const { kyc, type } = activeAction;
+    const isReject = type === "reject";
+
+    const reason = document.getElementById("reasonInput").value.trim();
+    const error = document.getElementById("actionError");
+    const btn = document.getElementById("actionConfirmBtn");
+
+    if (isReject && !reason) {
+        error.textContent = "⚠️ Please enter a rejection reason.";
+        error.style.display = "block";
+        return;
+    }
+
+    error.style.display = "none";
+
+    const body = {
+        kycId: kyc.kycId,
+        kycStatus: isReject ? STATUS_REJECTED : STATUS_APPROVED
+    };
+
+    if (isReject) {
+        body.rejectionReason = reason;
+    }
+
+    const originalText = btn.textContent;
+
+    try {
+
+        btn.disabled = true;
+        btn.textContent = "Please wait...";
+
+        const response = await fetch(KYC_APPROVE_API, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+
+        let result = {};
+        try { result = await response.json(); } catch (e) { result = {}; }
+
+        if (!response.ok || String(result.RESP_STATUS).toUpperCase() === "FAIL") {
+            throw new Error(
+                result.REASON || result.INFORMATION ||
+                "Request failed (HTTP " + response.status + ")."
+            );
+        }
+
+        /* remove the processed card from the list */
+        const card = document.querySelector('[data-kyc-id="' + CSS.escape(String(kyc.kycId)) + '"]');
+        pendingList = pendingList.filter(k => k.kycId !== kyc.kycId);
+
+        if (isReject) rejectedCount++; else approvedCount++;
+        document.getElementById("statApproved").textContent = approvedCount;
+        document.getElementById("statRejected").textContent = rejectedCount;
+
+        closeActionModal();
+
+        if (card) {
+            card.classList.add("removing");
+            setTimeout(renderList, 400);
+        } else {
+            renderList();
+        }
+
+        toast(
+            isReject ? "E-KYC Rejected" : "E-KYC Approved",
+            result.INFORMATION || (kyc.userName || "User") + " has been updated.",
+            false
+        );
+
+    } catch (err) {
+
+        console.error("KYC Action Error:", err);
+
+        error.textContent = "⚠️ " + err.message;
+        error.style.display = "block";
+
+        btn.disabled = false;
+        btn.textContent = originalText;
+    }
+}
+
+
+/* =========================
+   EVENTS
+========================= */
+
+document.getElementById("searchInput").addEventListener("input", renderList);
+
+document.getElementById("actionOverlay").addEventListener("click", function(e) {
+    if (e.target === this) closeActionModal();
+});
+
+document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") {
+        closeActionModal();
+        document.getElementById("imageOverlay").classList.remove("active");
+    }
+});
+
+document.addEventListener("DOMContentLoaded", loadPendingKyc);
+
+</script>
+
+</body>
+</html>

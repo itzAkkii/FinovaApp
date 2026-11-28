@@ -57,13 +57,14 @@ public class EMailRestController {
 	public ResponseEntity<String> sendMonthlyReport() {
 		log.debug("[{}] ==> Service Called :: Send Report E-Mail", httpSession.getId());
 
+		String reportType = "TRANSACTIONS";
 		FinovaUserDetails finovaUserDetails =  new FinovaUserDetails();
-		finovaUserDetails.setUserId("FIN58708");
-		finovaUserDetails.setUserName("Akkii");
-		finovaUserDetails.setEmail("akshayshindevk18@gmail.com");
+		finovaUserDetails.setUserId("FIN56492");
+		finovaUserDetails.setUserName("imkiran17");
+		finovaUserDetails.setEmail("kiranshinde1845@gmail.com");
 		YearMonth previousMonth = YearMonth.now(ZoneId.of("Asia/Kolkata")).minusMonths(1);
 
-		finReportMailService.sendMonthlyReport(finovaUserDetails, previousMonth.getYear(), previousMonth.getMonthValue());
+		finReportMailService.sendMonthlyReport(finovaUserDetails, previousMonth.getYear(), previousMonth.getMonthValue(), reportType);
 
 		return ResponseEntity.ok("Monthly Transaction Report Email Processed Successfully");
 	}

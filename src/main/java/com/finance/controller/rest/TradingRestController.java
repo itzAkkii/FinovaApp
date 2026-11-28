@@ -13,11 +13,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.finance.controller.RestApiController;
 import com.finance.entity.FinTradingDetails;
 import com.finance.entity.TradingFundsDetails;
 import com.finance.model.AddMoneyRequest;
+import com.finance.model.DailyTradingCalender;
 import com.finance.model.FinTradeRequest;
 import com.finance.service.TradingService;
 import com.finance.utils.FinovaUtil;
@@ -139,5 +141,20 @@ public class TradingRestController {
 		log.debug("[{}] ==> Service Called :: Trade List", httpSession.getId());
 		List<FinTradingDetails> trades = tradingService.getTradeList();
 		return ResponseEntity.status(HttpStatus.OK).headers(RestApiController.getHeaders()).body(trades);
+	}
+	
+	@GetMapping("/daily-profit-loss")
+	public ResponseEntity<Map<String, Object>> getDailyTrades(@RequestParam int year, @RequestParam int month) {
+		log.debug("[{}] ==> Service Called :: Get Daily Pfofit/Loss Trades", httpSession.getId());
+
+		List<DailyTradingCalender> fetchDailyProfitLoss  = this.tradingService.fetchDailyProfitLoss(year, month);
+
+		Map<String, Object> responseData = new HashMap<>();
+		responseData.put("RESP_STATUS", FinovaUtil.SUCCESS_RESP_MESSAGE);
+		responseData.put("RESP_CODE", FinovaUtil.SUCCESS_RESP_CODE);
+		responseData.put("INFORMATION", "Daily P/L Fetched successfully");
+		responseData.put("DATA", fetchDailyProfitLoss);
+
+		return ResponseEntity.status(HttpStatus.OK).headers(RestApiController.getHeaders()).body(responseData);
 	}
 }

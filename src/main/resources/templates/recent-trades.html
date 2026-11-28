@@ -675,6 +675,13 @@
 
         /* ================= TABLE ================= */
 
+        .table-note {
+            margin-bottom: 10px;
+            color: #64748b;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
         .table-wrapper {
             width: 100%;
             max-width: 100%;
@@ -881,7 +888,7 @@
         </div>
     </div>
 
-    <!-- TRADING SUMMARY -->
+    <!-- TRADING SUMMARY (calculated from ALL trades) -->
 
     <section class="summary-grid" aria-label="Trading summary">
 
@@ -1015,7 +1022,9 @@
          class="message error"
          style="display:none"></div>
 
-    <!-- TRADES TABLE -->
+    <div id="tableNote" class="table-note" style="display:none"></div>
+
+    <!-- TRADES TABLE (shows only the latest 10) -->
 
     <div class="table-wrapper"
          id="tableWrapper"
@@ -1046,8 +1055,15 @@
     const API_URL = "/finova/api/v1/all/trades";
     const CAPITAL_API_URL = "/finova/api/v1/trading/capital";
 
-    let allTrades = [];
-    let recentTrades = [];
+    // How many rows to display in the table
+    const RECENT_LIMIT = 10;
+
+    // Set to true if /trading/capital ALREADY includes realised profit/loss
+    // (prevents counting P/L twice in Total Capital).
+    const BACKEND_CAPITAL_INCLUDES_PNL = false;
+
+    let allTrades = [];      // every trade from the API  -> used for ALL calculations
+    let sortedTrades = [];   // every trade, newest first -> used for tab counts / filters
     let currentFilter = "recent";
 
     // Net funding capital from backend: Deposits - Withdrawals
@@ -1076,11 +1092,7 @@
 
             const responseData = await response.json();
 
-            console.log("Trading Capital API Response:", responseData);
-
             totalFundingCapital = Number(responseData.totalCapital) || 0;
-
-            console.log("Total Funding Capital:", totalFundingCapital);
 
         } catch (error) {
 
@@ -1095,7 +1107,7 @@
     }
 
 
-    // Load ALL trades for summary calculations; display only the latest 10.
+    // Load ALL trades, calculate the summary on ALL of them, display only the latest 10.
     async function loadRecentTrades() {
 
         const loading = document.getElementById("loadingMessage");
@@ -1131,19 +1143,19 @@
                 throw new Error("Unexpected trades API response.");
             }
 
+            // 1) all trades, used for every calculation
             allTrades = trades;
 
-            recentTrades = [...trades]
-                .sort((a, b) => getTradeTimestamp(b) - getTradeTimestamp(a))
-                .slice(0, 10);
+            // 2) all trades sorted newest first (used for filters and counts)
+            sortedTrades = [...trades].sort(compareNewestFirst);
 
             updateCounts();
 
-            updateTradingSummary();
+            updateTradingSummary();   // uses allTrades
 
             loading.style.display = "none";
 
-            renderFilteredTrades();
+            renderFilteredTrades();   // shows only the latest 10
 
         } catch (error) {
 
@@ -1157,6 +1169,20 @@
             console.error("Recent Trades Error:", error);
 
         }
+
+    }
+
+
+    // Newest first; if two trades have the same time, higher id comes first.
+    function compareNewestFirst(a, b) {
+
+        const diff = getTradeTimestamp(b) - getTradeTimestamp(a);
+
+        if (diff !== 0) {
+            return diff;
+        }
+
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
 
     }
 
@@ -1216,9 +1242,15 @@
     }
 
 
+    // Round to 2 decimals so row values and totals always add up exactly.
+    function round2(n) {
+        return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    }
+
+
     /*
-     * Summary uses ALL trades from /all/trades.
-     * Net P/L = Total Profit - Total Loss
+     * Summary uses ALL trades from /all/trades (not just the 10 displayed).
+     * Net P/L       = Total Profit - Total Loss
      * Total Capital = Backend Capital (Deposits - Withdrawals) + Net P/L
      */
     function updateTradingSummary() {
@@ -1253,9 +1285,16 @@
 
         });
 
-        const netProfitLoss = totalProfit - totalLoss;
+        totalProfit = round2(totalProfit);
+        totalLoss = round2(totalLoss);
 
-        const totalCapital = totalFundingCapital + netProfitLoss;
+        const netProfitLoss = round2(totalProfit - totalLoss);
+
+        const totalCapital = round2(
+            BACKEND_CAPITAL_INCLUDES_PNL
+                ? totalFundingCapital
+                : totalFundingCapital + netProfitLoss
+        );
 
         const winRate = closedCount > 0
             ? Math.round((winCount / closedCount) * 100)
@@ -1335,6 +1374,8 @@
 
 
         console.log("Trading Summary:", {
+            totalTrades: allTrades.length,
+            closedTrades: closedCount,
             backendCapital: totalFundingCapital,
             totalProfit,
             totalLoss,
@@ -1361,22 +1402,40 @@
     }
 
 
+    // Badges show totals across ALL trades, so they match the summary cards.
     function updateCounts() {
 
         document.getElementById("recentCount").textContent =
-            recentTrades.length;
+            sortedTrades.length;
 
         document.getElementById("profitableCount").textContent =
-            recentTrades.filter(isProfitableTrade).length;
+            sortedTrades.filter(isProfitableTrade).length;
 
         document.getElementById("lossCount").textContent =
-            recentTrades.filter(isLossMakingTrade).length;
+            sortedTrades.filter(isLossMakingTrade).length;
 
     }
 
 
-    // Use saved netProfitLoss when available; otherwise calculate for a closed trade.
+    // A trade is closed only when it has a valid exit price.
+    function isClosedTrade(trade) {
+
+        const exit = trade.exitPrice;
+
+        return exit !== null &&
+               exit !== undefined &&
+               String(exit).trim() !== "" &&
+               Number.isFinite(Number(exit));
+
+    }
+
+
+    // Returns the P/L of a closed trade (rounded to 2 decimals), or null for open trades.
     function calculateProfitLoss(trade) {
+
+        if (!isClosedTrade(trade)) {
+            return null;
+        }
 
         const savedPnl = trade.netProfitLoss;
 
@@ -1387,21 +1446,7 @@
             Number.isFinite(Number(savedPnl))
         ) {
 
-            return Number(savedPnl);
-
-        }
-
-
-        if (
-            trade.entryPrice === null ||
-            trade.entryPrice === undefined ||
-            trade.entryPrice === "" ||
-            trade.exitPrice === null ||
-            trade.exitPrice === undefined ||
-            trade.exitPrice === ""
-        ) {
-
-            return null;
+            return round2(savedPnl);
 
         }
 
@@ -1413,22 +1458,14 @@
         const brokerage = Number(trade.brokerage ?? 0);
 
 
-        if (
-            !Number.isFinite(entry) ||
-            !Number.isFinite(exit) ||
-            !Number.isFinite(quantity) ||
-            !Number.isFinite(multiplier) ||
-            !Number.isFinite(brokerage)
-        ) {
+        if (![entry, exit, quantity, multiplier, brokerage].every(Number.isFinite)) {
 
             return null;
 
         }
 
 
-        const direction = String(
-            trade.direction || ""
-        ).toUpperCase();
+        const direction = String(trade.direction || "").toUpperCase();
 
         let priceDifference;
 
@@ -1448,7 +1485,7 @@
         }
 
 
-        return (priceDifference * quantity * multiplier) - brokerage;
+        return round2((priceDifference * quantity * multiplier) - brokerage);
 
     }
 
@@ -1471,18 +1508,22 @@
     }
 
 
+    // Pick the trades for the active tab from ALL trades, then keep only the latest 10.
     function renderFilteredTrades() {
 
         const tableWrapper = document.getElementById("tableWrapper");
         const tradesList = document.getElementById("tradesList");
+        const tableNote = document.getElementById("tableNote");
 
-        let filteredTrades = recentTrades;
+        let matching = sortedTrades;
 
         if (currentFilter === "profitable") {
-            filteredTrades = recentTrades.filter(isProfitableTrade);
+            matching = sortedTrades.filter(isProfitableTrade);
         } else if (currentFilter === "loss") {
-            filteredTrades = recentTrades.filter(isLossMakingTrade);
+            matching = sortedTrades.filter(isLossMakingTrade);
         }
+
+        const filteredTrades = matching.slice(0, RECENT_LIMIT);
 
 
         tableWrapper.style.display = "block";
@@ -1503,12 +1544,21 @@
             }
 
 
+            tableNote.style.display = "none";
+
             tradesList.innerHTML =
                 `<div class="empty-state">${escapeHtml(message)}</div>`;
 
             return;
 
         }
+
+
+        tableNote.style.display = "block";
+        tableNote.textContent =
+            "Showing latest " + filteredTrades.length + " of " + matching.length +
+            " trade" + (matching.length === 1 ? "" : "s") +
+            " · Summary above is calculated from all trades";
 
 
         renderTrades(filteredTrades);
@@ -1615,7 +1665,7 @@
     }
 
 
-    // Convert the trade date to a timestamp so the newest trades appear first.
+    // Convert the trade date to a timestamp (date AND time) so the newest trades appear first.
     function getTradeTimestamp(trade) {
 
         const value = getEntryDateTime(trade);
@@ -1626,16 +1676,19 @@
 
         const text = String(value).trim();
 
-        // Support dd-MM-yyyy date strings if the API returns that format.
-        const dmyMatch = /^(\d{2})-(\d{2})-(\d{4})/.exec(text);
+        // dd-MM-yyyy with optional HH:mm[:ss]
+        const dmyMatch =
+            /^(\d{2})-(\d{2})-(\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(text);
 
         if (dmyMatch) {
-            const parsed = new Date(
+            return new Date(
                 Number(dmyMatch[3]),
                 Number(dmyMatch[2]) - 1,
-                Number(dmyMatch[1])
-            );
-            return parsed.getTime();
+                Number(dmyMatch[1]),
+                Number(dmyMatch[4] || 0),
+                Number(dmyMatch[5] || 0),
+                Number(dmyMatch[6] || 0)
+            ).getTime();
         }
 
         const parsed = new Date(text.replace(" ", "T"));

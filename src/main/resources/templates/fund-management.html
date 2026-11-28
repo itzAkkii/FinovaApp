@@ -563,7 +563,7 @@ document.getElementById("fundForm").addEventListener("submit",
         } catch (error) {
 
             console.error("Fund Save Error:", error);
-            showError(error.message);
+            showError(errorText(error));
 
         } finally {
 
@@ -619,13 +619,13 @@ async function loadFunds() {
     } catch (error) {
 
         console.error("Fetch Funds Error:", error);
-        showError(error.message);
+        showError(errorText(error));
 
         empty.style.display = "block";
         empty.querySelector("h3").innerText =
             "Unable to load fund records";
 
-        empty.querySelector("p").innerText = error.message;
+        empty.querySelector("p").innerText = errorText(error);
 
     } finally {
 
@@ -968,7 +968,7 @@ async function deleteFund(fundId) {
     } catch (error) {
 
         console.error("Delete Fund Error:", error);
-        showError(error.message);
+        showError(errorText(error));
     }
 }
 
@@ -1030,13 +1030,26 @@ function isFailed(data) {
            status === "ERROR";
 }
 
+// Shows whatever the backend sends in REASON (falls back to INFORMATION)
 function getErrorMessage(data, defaultMessage) {
 
-    return data.INFORMATION ||
-           data.REASON ||
-           data.reason ||
-           data.respMessage ||
+    const pick = function (value) {
+        return (typeof value === "string" && value.trim()) ? value.trim() : null;
+    };
+
+    return pick(data.REASON) ||
+           pick(data.reason) ||
+           pick(data.INFORMATION) ||
+           pick(data.respMessage) ||
            defaultMessage;
+}
+
+// Server down / no connection: fetch throws a TypeError
+function errorText(error) {
+
+    return error instanceof TypeError
+        ? "Unable to reach the server. Please try again."
+        : error.message;
 }
 
 function formatAmount(amount) {

@@ -42,7 +42,7 @@ public class FinEventDetails {
 	private String reminder;   
 	
 	@Column(name = "EVENT_STATUS")
-	private String status;    // active / inactive
+	private String status;    
 	
 	@Column(name = "DESCRIPTION")
 	private String desc;

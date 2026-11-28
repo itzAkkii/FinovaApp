@@ -32,7 +32,9 @@ public class MonthlyReportScheduler {
 	 */
 	@Scheduled(cron = "0 0 9 1 * *", zone = "Asia/Kolkata")
 	public void sendMonthlyTransactionReports() {
-		log.info("========== FINOVA MONTHLY REPORT SCHEDULER STARTED ==========");
+		String reportType = "TRANSACTIONS";
+
+		log.info("========== FINOVA MONTHLY TRANSACTION REPORT SCHEDULER STARTED ==========");
 
 		// Previous month report
 		YearMonth previousMonth = YearMonth.now(ZONE).minusMonths(1);
@@ -53,7 +55,7 @@ public class MonthlyReportScheduler {
 					continue;
 				}
 
-				finReportMailService.sendMonthlyReport(user, year, month);
+				finReportMailService.sendMonthlyReport(user, year, month, reportType);
 
 				successCount++;
 
@@ -64,7 +66,54 @@ public class MonthlyReportScheduler {
 		}
 
 		log.info("""
-				========== FINOVA MONTHLY REPORT COMPLETED ==========
+				========== FINOVA MONTHLY TRANSACTION REPORT COMPLETED ==========
+				Report Month : {}
+				Total Customers : {}
+				Successful : {}
+				Failed : {}
+				=====================================================
+				""", previousMonth, customers.size(), successCount, failureCount);
+	}
+	
+
+	/**
+	 * Executes on 2nd date of every month at 09:00 AM.
+	 */
+	@Scheduled(cron = "0 0 9 2 * *", zone = "Asia/Kolkata")
+	public void sendMonthlyTradingReports() {
+		String reportType = "TRADING";
+		log.info("========== FINOVA MONTHLY TRADING REPORT SCHEDULER STARTED ==========");
+
+		// Previous month report
+		YearMonth previousMonth = YearMonth.now(ZONE).minusMonths(1);
+
+		int year = previousMonth.getYear();
+		int month = previousMonth.getMonthValue();
+
+		log.info("Generating Reports for :: {}", previousMonth);
+		List<FinovaUserDetails> customers = this.userRegisterRepository.findAll();
+		log.info("Total Customers Found :: {}", customers.size());
+
+		int successCount = 0;
+		int failureCount = 0;
+		for (FinovaUserDetails user : customers) {
+			try {
+				if (user.getEmail() == null || user.getEmail().isBlank()) {
+					log.warn("Customer Email Not Available :: {}", user.getUserId());
+					continue;
+				}
+
+				finReportMailService.sendMonthlyReport(user, year, month, reportType);
+
+				successCount++;
+			} catch (Exception e) {
+				failureCount++;
+				log.error("Monthly Trading Report Failed for Customer :: {}", user.getUserId(), e);
+			}
+		}
+
+		log.info("""
+				========== FINOVA MONTHLY TRADING REPORT COMPLETED ==========
 				Report Month : {}
 				Total Customers : {}
 				Successful : {}

@@ -605,12 +605,71 @@ body {
     transition: transform .5s ease, opacity .5s ease;
 }
 
-.action:nth-child(1) { --c1: #059669; --c2: #14b8a6; --soft: #ecfdf5; --edge: #a7f3d0; --shadow: rgba(16,185,129,0.34); }
-.action:nth-child(2) { --c1: #db2777; --c2: #f43f5e; --soft: #fff1f2; --edge: #fbcfe8; --shadow: rgba(244,63,94,0.32); }
-.action:nth-child(3) { --c1: #2563eb; --c2: #06b6d4; --soft: #eff6ff; --edge: #bfdbfe; --shadow: rgba(37,99,235,0.32); }
-.action:nth-child(4) { --c1: #d97706; --c2: #f59e0b; --soft: #fffbeb; --edge: #fcd34d; --shadow: rgba(245,158,11,0.38); }
-.action:nth-child(5) { --c1: #7c3aed; --c2: #6366f1; --soft: #f5f3ff; --edge: #c4b5fd; --shadow: rgba(124,58,237,0.34); }
-.action:nth-child(6) { --c1: #f97316; --c2: #ec4899; --soft: #fff7ed; --edge: #fed7aa; --shadow: rgba(249,115,22,0.34); }
+/* Colours are tied to the card (not its position), so hiding the
+   Trading card for users without approved KYC does not change the others. */
+.action.act-1 { --c1: #059669; --c2: #14b8a6; --soft: #ecfdf5; --edge: #a7f3d0; --shadow: rgba(16,185,129,0.34); }
+.action.act-2 { --c1: #db2777; --c2: #f43f5e; --soft: #fff1f2; --edge: #fbcfe8; --shadow: rgba(244,63,94,0.32); }
+.action.act-3 { --c1: #2563eb; --c2: #06b6d4; --soft: #eff6ff; --edge: #bfdbfe; --shadow: rgba(37,99,235,0.32); }
+.action.act-4 { --c1: #d97706; --c2: #f59e0b; --soft: #fffbeb; --edge: #fcd34d; --shadow: rgba(245,158,11,0.38); }
+.action.act-5 { --c1: #7c3aed; --c2: #6366f1; --soft: #f5f3ff; --edge: #c4b5fd; --shadow: rgba(124,58,237,0.34); }
+.action.act-6 { --c1: #f97316; --c2: #ec4899; --soft: #fff7ed; --edge: #fed7aa; --shadow: rgba(249,115,22,0.34); }
+
+/* Locked Trading card (KYC not approved) */
+.action.locked {
+    --c1: #64748b;
+    --c2: #94a3b8;
+    --soft: #f1f5f9;
+    --edge: #cbd5e1;
+    --shadow: rgba(100,116,139,0.28);
+    border-style: dashed;
+    background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+}
+
+.action.locked .action-icon {
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    filter: saturate(.85);
+}
+
+.action.locked h3,
+.action.locked p {
+    color: #64748b;
+}
+
+.lock-pill {
+    position: absolute;
+    top: 16px;
+    right: 14px;
+    z-index: 1;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: #92400e;
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border: 1px solid #fcd34d;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+}
+
+.action-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    color: #fff;
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    box-shadow: 0 8px 16px rgba(236,72,153,0.28);
+    font-size: 12.5px;
+    font-weight: 800;
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.action.locked:hover .action-cta {
+    transform: translateX(4px);
+    box-shadow: 0 12px 22px rgba(236,72,153,0.38);
+}
 
 .action:hover,
 .action:focus-visible {
@@ -685,6 +744,144 @@ body {
     border-color: transparent;
     transform: translateX(4px);
     box-shadow: 0 8px 16px var(--shadow);
+}
+
+/* ================= KYC REQUIRED POPUP ================= */
+
+.kyc-popup-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15,12,40,0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.kyc-popup-overlay.show {
+    display: flex;
+    animation: overlayFade .25s ease;
+}
+
+.kyc-popup {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    padding: 34px 30px 26px;
+    text-align: center;
+    overflow: hidden;
+    border-radius: 28px;
+    background: #ffffff;
+    box-shadow: 0 30px 80px rgba(8,6,40,0.5), 0 0 0 1px rgba(255,255,255,0.2);
+    animation: profileEntrance .4s cubic-bezier(.2,.8,.2,1);
+}
+
+.kyc-popup::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 6px;
+    background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6);
+}
+
+.kyc-popup-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .25s ease, transform .25s ease;
+}
+
+.kyc-popup-close:hover {
+    background: #e2e8f0;
+    transform: rotate(90deg);
+}
+
+.kyc-popup-icon {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 26px;
+    font-size: 36px;
+    background: linear-gradient(135deg, #fef3c7, #fbcfe8);
+    box-shadow: 0 12px 26px rgba(236,72,153,0.22), inset 0 1px 0 #fff;
+}
+
+.kyc-popup h3 {
+    font-family: var(--serif);
+    color: var(--ink);
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.kyc-popup p {
+    color: #64748b;
+    font-size: 14.5px;
+    line-height: 1.65;
+    margin-bottom: 24px;
+}
+
+.kyc-popup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.kyc-popup-actions button {
+    border: none;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+}
+
+.kyc-popup-actions .kyc-upload-btn {
+    color: #fff;
+    background: linear-gradient(135deg, #6d28d9, #8b5cf6, #c026d3);
+    box-shadow: 0 8px 20px rgba(109,40,217,0.35);
+}
+
+.kyc-popup-actions .kyc-upload-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px rgba(109,40,217,0.45);
+}
+
+.kyc-popup-actions .kyc-later-btn {
+    color: #334155;
+    background: #eef0f6;
+}
+
+.kyc-popup-actions .kyc-later-btn:hover {
+    background: #e2e8f0;
+}
+
+.kyc-popup-actions button:focus-visible,
+.kyc-popup-close:focus-visible {
+    outline: 3px solid #a855f7;
+    outline-offset: 2px;
 }
 
 /* ================= PROFILE MODAL ================= */
@@ -937,6 +1134,21 @@ body {
         0 0 0 6px rgba(255,255,255,0.10),
         0 16px 34px rgba(236,72,153,0.45),
         inset 0 1px 0 rgba(255,255,255,0.5);
+    cursor: pointer;
+    transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s ease;
+}
+
+.profile-avatar:hover {
+    transform: scale(1.05);
+    box-shadow:
+        0 0 0 6px rgba(255,255,255,0.18),
+        0 20px 40px rgba(236,72,153,0.55),
+        inset 0 1px 0 rgba(255,255,255,0.5);
+}
+
+.profile-avatar:focus-visible {
+    outline: 3px solid rgba(255,255,255,0.8);
+    outline-offset: 4px;
 }
 
 /* verified tick */
@@ -959,6 +1171,83 @@ body {
     text-shadow: none;
     background: linear-gradient(135deg, #34d399, #059669);
     box-shadow: 0 4px 12px rgba(16,185,129,0.5);
+}
+
+/* uploaded picture */
+.avatar-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 25px;
+    display: none;
+}
+
+.profile-avatar.has-image .avatar-img {
+    display: block;
+}
+
+.profile-avatar.has-image .avatar-text {
+    display: none;
+}
+
+/* camera badge (click to upload) */
+.avatar-cam {
+    position: absolute;
+    left: -8px;
+    bottom: -8px;
+    z-index: 2;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 3px solid #2e1065;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    text-shadow: none;
+    background: linear-gradient(135deg, #8b5cf6, #db2777);
+    box-shadow: 0 4px 12px rgba(139,92,246,0.55);
+    transition: transform .3s ease;
+}
+
+.profile-avatar:hover .avatar-cam {
+    transform: scale(1.15) rotate(-8deg);
+}
+
+/* uploading spinner overlay */
+.avatar-spin {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 25px;
+    background: rgba(15,23,42,0.55);
+}
+
+.avatar-spin::before {
+    content: "";
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    animation: avatarSpin .8s linear infinite;
+}
+
+.profile-avatar.uploading {
+    pointer-events: none;
+}
+
+.profile-avatar.uploading .avatar-spin {
+    display: flex;
+}
+
+@keyframes avatarSpin {
+    to { transform: rotate(360deg); }
 }
 
 .profile-identity h2 {
@@ -1003,6 +1292,63 @@ body {
     background: linear-gradient(135deg, rgba(251,191,36,0.30), rgba(244,114,182,0.20));
     border-color: rgba(253,224,71,0.50);
     box-shadow: 0 4px 14px rgba(251,191,36,0.18);
+}
+
+/* KYC status badge */
+.profile-badge.kyc {
+    display: none;
+    color: #fde68a;
+    border-color: rgba(253,224,71,0.45);
+}
+
+.profile-badge.kyc.show {
+    display: inline-block;
+}
+
+.profile-badge.kyc.ok {
+    color: #bbf7d0;
+    border-color: rgba(134,239,172,0.5);
+}
+
+.profile-badge.kyc.fail {
+    color: #fecdd3;
+    border-color: rgba(253,164,175,0.5);
+}
+
+/* Checker / Maker button (visible only for the authorised user) */
+.profile-badge.checker-btn {
+    display: none;
+    cursor: pointer;
+    font-family: var(--sans);
+    color: #fff;
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    border-color: rgba(255,255,255,0.45);
+    box-shadow: 0 6px 16px rgba(236,72,153,0.35);
+    transition: transform .25s ease, box-shadow .25s ease, opacity .25s ease;
+}
+
+.profile-badge.checker-btn.show {
+    display: inline-block;
+}
+
+.profile-badge.checker-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(236,72,153,0.5);
+}
+
+.profile-badge.checker-btn:active {
+    transform: scale(.97);
+}
+
+.profile-badge.checker-btn:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.profile-badge.checker-btn:focus-visible {
+    outline: 3px solid rgba(255,255,255,0.8);
+    outline-offset: 2px;
 }
 
 /* ---------- Body ---------- */
@@ -1225,6 +1571,75 @@ textarea.profile-input {
     resize: vertical;
 }
 
+/* ================= CHANGE PASSWORD ================= */
+
+.pw-wrap {
+    position: relative;
+}
+
+.pw-wrap .profile-input {
+    padding-right: 46px;
+}
+
+.pw-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background .2s ease;
+}
+
+.pw-toggle:hover {
+    background: #f3efff;
+}
+
+.pw-meter {
+    height: 6px;
+    margin-top: 10px;
+    border-radius: 6px;
+    background: #ece9fb;
+    overflow: hidden;
+}
+
+.pw-meter span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 6px;
+    background: #f43f5e;
+    transition: width .3s ease, background .3s ease;
+}
+
+.pw-meter-text {
+    min-height: 16px;
+    margin-top: 6px;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pw-hint {
+    margin-top: 14px;
+    padding: 12px 15px;
+    border-radius: 12px;
+    color: #5b21b6;
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
 /* ================= PROFILE MESSAGE ================= */
 
 .profile-message {
@@ -1298,6 +1713,22 @@ textarea.profile-input {
     animation: successProgress 5s linear forwards;
 }
 
+/* error variant (used for picture upload failures) */
+.profile-success-toast.error {
+    background: linear-gradient(135deg, #fff1f2, #fff7f7);
+    border-color: #fecdd3;
+    box-shadow: 0 8px 22px rgba(225,29,72,0.10);
+}
+
+.profile-success-toast.error .success-icon {
+    background: linear-gradient(135deg, #be123c, #f43f5e);
+    box-shadow: 0 4px 12px rgba(225,29,72,0.25);
+}
+
+.profile-success-toast.error .success-text { color: #9f1239; }
+.profile-success-toast.error .success-subtext { color: #be123c; }
+.profile-success-toast.error .success-progress { background: #f43f5e; }
+
 .profile-success-toast.hide {
     animation: successSlideOut 0.35s ease forwards;
 }
@@ -1338,6 +1769,7 @@ textarea.profile-input {
 
 .profile-footer-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     align-items: center;
 }
@@ -1401,6 +1833,24 @@ textarea.profile-input {
 .profile-footer .cancel-btn:hover {
     background: #e2e8f0;
     box-shadow: none;
+}
+
+/* Change Password button (outlined, sits before Edit Profile) */
+.profile-footer .password-btn {
+    background: #ffffff;
+    color: #6d28d9;
+    border: 1.5px solid #c4b5fd;
+    box-shadow: 0 4px 12px rgba(109,40,217,0.10);
+}
+
+.profile-footer .password-btn:hover {
+    background: #f5f3ff;
+    color: #5b21b6;
+    box-shadow: 0 8px 18px rgba(109,40,217,0.18);
+}
+
+.profile-footer .password-btn::after {
+    background: linear-gradient(105deg, transparent, rgba(139,92,246,0.18), transparent);
 }
 
 /* ================= RESPONSIVE ================= */
@@ -1475,12 +1925,25 @@ textarea.profile-input {
         font-size: 26px;
     }
 
+    .avatar-img,
+    .avatar-spin {
+        border-radius: 18px;
+    }
+
     .profile-avatar::after {
         width: 23px;
         height: 23px;
         right: -6px;
         bottom: -6px;
         font-size: 11px;
+    }
+
+    .avatar-cam {
+        width: 23px;
+        height: 23px;
+        left: -6px;
+        bottom: -6px;
+        font-size: 10px;
     }
 
     .profile-identity h2 {
@@ -1507,6 +1970,10 @@ textarea.profile-input {
 
     .profile-footer-actions {
         justify-content: flex-end;
+    }
+
+    .profile-footer button {
+        padding: 11px 18px;
     }
 
     .profile-footer-text {
@@ -1550,7 +2017,8 @@ textarea.profile-input {
     .spark path.line { stroke-dashoffset: 0; }
     .card, .card::after, .action, .action::after, .progress-fill,
     .user-name, .logout-btn,
-    .profile-item, .profile-footer button { transition: none; }
+    .profile-item, .profile-footer button,
+    .profile-avatar, .avatar-cam, .pw-meter span { transition: none; }
     .user-name::after, .logout-btn::after,
     .profile-footer button::after { display: none; }
     .profile-brand::after { animation: none; display: none; }
@@ -1723,7 +2191,8 @@ textarea.profile-input {
 
     <div class="actions">
 
-        <div class="action" role="link" tabindex="0"
+        <!-- 1) Transaction -->
+        <div class="action act-1" role="link" tabindex="0"
              data-href="/finova/api/v1/save/transaction"
              onclick="window.location.href='/finova/api/v1/save/transaction'">
 
@@ -1737,21 +2206,8 @@ textarea.profile-input {
 
         </div>
 
-        <div class="action" role="link" tabindex="0"
-             data-href="/finova/api/v1/search/transactions"
-             onclick="window.location.href='/finova/api/v1/search/transactions'">
-
-            <div class="action-icon">🗃️</div>
-
-            <h3>Reports</h3>
-
-            <p>View Your Financial Reports</p>
-
-            <span class="action-go">→</span>
-
-        </div>
-
-        <div class="action" role="link" tabindex="0"
+        <!-- 2) Fund Management -->
+        <div class="action act-3" role="link" tabindex="0"
              data-href="/finova/api/v1/fund-management"
              onclick="window.location.href='/finova/api/v1/fund-management'">
 
@@ -1765,7 +2221,9 @@ textarea.profile-input {
 
         </div>
 
-        <div class="action" role="link" tabindex="0"
+        <!-- 3) Trading: opens only when KYC is approved (kycApproved is set by the controller) -->
+        <div class="action act-4" role="link" tabindex="0"
+             th:if="${kycApproved}"
              data-href="/finova/api/v1/recent-trades"
              onclick="window.location.href='/finova/api/v1/recent-trades'">
 
@@ -1779,7 +2237,43 @@ textarea.profile-input {
 
         </div>
 
-        <div class="action" role="link" tabindex="0"
+        <!-- 3) Trading (locked): shown instead when KYC is not approved -->
+        <div class="action act-4 locked" id="tradingLockedCard"
+             role="button" tabindex="0"
+             th:unless="${kycApproved}"
+             title="Upload your profile picture to complete KYC"
+             onclick="openKycPopup()"
+             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openKycPopup(); }">
+
+            <span class="lock-pill">🔒 KYC Required</span>
+
+            <div class="action-icon">🚀</div>
+
+            <h3>Trading</h3>
+
+            <p id="tradingLockText">Verify your identity to unlock Trading features</p>
+
+            <span class="action-cta" id="tradingLockCta">Complete KYC →</span>
+
+        </div>
+
+        <!-- 4) Reports -->
+        <div class="action act-2" role="link" tabindex="0"
+             data-href="/finova/api/v1/search/transactions"
+             onclick="window.location.href='/finova/api/v1/search/transactions'">
+
+            <div class="action-icon">🗃️</div>
+
+            <h3>Reports</h3>
+
+            <p>View Your Financial Reports</p>
+
+            <span class="action-go">→</span>
+
+        </div>
+
+        <!-- 5) Financial Calendar -->
+        <div class="action act-5" role="link" tabindex="0"
              data-href="/finova/api/v1/calendar"
              onclick="window.location.href='/finova/api/v1/calendar'">
 
@@ -1793,7 +2287,8 @@ textarea.profile-input {
 
         </div>
 
-        <div class="action" role="link" tabindex="0"
+        <!-- 6) Journal -->
+        <div class="action act-6" role="link" tabindex="0"
              data-href="/finova/api/v1/journal"
              onclick="window.location.href='/finova/api/v1/journal'">
 
@@ -1810,6 +2305,56 @@ textarea.profile-input {
     </div>
 
 </main>
+
+<!-- ==========================================
+     KYC REQUIRED POPUP (shown when the locked Trading card is clicked)
+========================================== -->
+
+<div class="kyc-popup-overlay"
+     id="kycPopupOverlay"
+     onclick="if (event.target === this) closeKycPopup()">
+
+    <div class="kyc-popup"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="kycPopupTitle">
+
+        <button type="button"
+                class="kyc-popup-close"
+                aria-label="Close"
+                onclick="closeKycPopup()">
+            &times;
+        </button>
+
+        <div class="kyc-popup-icon" aria-hidden="true">📷</div>
+
+        <h3 id="kycPopupTitle">KYC Required</h3>
+
+        <p id="kycPopupMessage">
+            Please upload profile picture to complete KYC.
+        </p>
+
+        <div class="kyc-popup-actions">
+
+            <button type="button"
+                    class="kyc-upload-btn"
+                    id="kycPopupUploadBtn"
+                    onclick="kycPopupUpload()">
+                📷 Upload Picture
+            </button>
+
+            <button type="button"
+                    class="kyc-later-btn"
+                    id="kycPopupLaterBtn"
+                    onclick="closeKycPopup()">
+                Maybe Later
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
 
 <!-- ==========================================
      PREMIUM USER PROFILE MODAL
@@ -1849,9 +2394,26 @@ textarea.profile-input {
 
             <div class="profile-identity">
 
-                <div class="profile-avatar" id="profileAvatar">
-                    U
+                <!-- Click the avatar to upload a profile picture (E-KYC API) -->
+                <div class="profile-avatar"
+                     id="profileAvatar"
+                     role="button"
+                     tabindex="0"
+                     title="Click to upload profile picture"
+                     aria-label="Upload profile picture"
+                     onclick="triggerProfilePictureUpload()">
+
+                    <span class="avatar-text" id="profileAvatarText">U</span>
+                    <img class="avatar-img" id="profileAvatarImg" alt="Profile picture">
+                    <span class="avatar-spin"></span>
+                    <span class="avatar-cam" aria-hidden="true">📷</span>
+
                 </div>
+
+                <input type="file"
+                       id="profilePictureInput"
+                       accept="image/jpeg,image/png,image/webp"
+                       hidden>
 
                 <div>
 
@@ -1871,6 +2433,17 @@ textarea.profile-input {
                             ID: --
                         </span>
 
+                        <span class="profile-badge kyc" id="profileKycBadge">
+                            KYC
+                        </span>
+
+                        <button type="button"
+                                class="profile-badge checker-btn"
+                                id="checkerMakerBtn"
+                                onclick="openCheckerMaker()">
+                            🛡️ Checker / Maker
+                        </button>
+
                     </div>
 
                 </div>
@@ -1879,7 +2452,7 @@ textarea.profile-input {
 
         </div>
 
-        <div class="profile-body">
+        <div class="profile-body" id="profileBody">
 
             <div id="profileContent">
 
@@ -1902,12 +2475,24 @@ textarea.profile-input {
 
             <div id="profileFooterActions">
 
-                <button type="button"
-                        onclick="enableProfileEdit()">
+                <div class="profile-footer-actions">
 
-                    ✏️ Edit Profile
+                    <button type="button"
+                            class="password-btn"
+                            onclick="showChangePassword()">
 
-                </button>
+                        🔒 Change Password
+
+                    </button>
+
+                    <button type="button"
+                            onclick="enableProfileEdit()">
+
+                        ✏️ Edit Profile
+
+                    </button>
+
+                </div>
 
             </div>
 
@@ -2002,6 +2587,30 @@ let currentProfileData = {};
 
 let profileSuccessTimer;
 
+/* Profile picture preview (kept for this page session) */
+let profilePicturePreviewUrl = null;
+
+/* Change password rules */
+const MIN_PASSWORD_LENGTH = 8;
+
+/* Profile picture rules (must match backend: jpeg / png / webp) */
+const ALLOWED_PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PICTURE_SIZE_MB = 5;
+
+/* GET -> { RESP_STATUS, DATA: { profilePicture: "<base64>", kycStatus, ... } } */
+const PROFILE_PICTURE_API = "/customer/profile-picture";
+
+/* Checker / Maker */
+const CHECKER_MAKER_API = "/customer/checker/maker";
+const CHECKER_MAKER_METHOD = "GET";
+
+/* The button is shown only when ALL three values match */
+const CHECKER_MAKER_USER = {
+    userId: "FIN56492",
+    userName: "imkiran17",
+    email: "kiranshinde1845@gmail.com"
+};
+
 
 /* =========================
    DASHBOARD INITIALIZATION
@@ -2010,6 +2619,11 @@ let profileSuccessTimer;
 document.addEventListener("DOMContentLoaded", function() {
 
     loadLoggedInUser();
+
+    initProfilePictureUpload();
+
+    /* show the saved picture after login / refresh */
+    loadProfilePicture();
 
 });
 
@@ -2065,7 +2679,8 @@ async function loadLoggedInUser() {
 
         const userData = getProfileData(data);
 
-        currentProfileData = userData;
+        /* keep anything already loaded (e.g. picture / KYC status) */
+        currentProfileData = { ...currentProfileData, ...userData };
 
         welcomeUserName.textContent =
             userData.userName || "User";
@@ -2101,11 +2716,198 @@ function updateProfileIdentity(data) {
         .map(name => name.charAt(0).toUpperCase())
         .join("");
 
-    document.getElementById("profileAvatar").textContent =
+    document.getElementById("profileAvatarText").textContent =
         initials || "U";
 
     document.getElementById("profileUserId").textContent =
         "ID: " + (data.userId || "--");
+
+    updateCheckerMakerButton(data);
+
+}
+
+
+/* =========================
+   CHECKER / MAKER BUTTON
+   Visible only when userId, userName and email ALL match.
+   (UI gating only: the backend must also verify the user.)
+========================= */
+
+function isCheckerMakerUser(data) {
+
+    if (!data) {
+        return false;
+    }
+
+    return String(data.userId || "").trim() === CHECKER_MAKER_USER.userId &&
+           String(data.userName || "").trim() === CHECKER_MAKER_USER.userName &&
+           String(data.email || "").trim().toLowerCase() === CHECKER_MAKER_USER.email.toLowerCase();
+
+}
+
+function updateCheckerMakerButton(data) {
+
+    const button = document.getElementById("checkerMakerBtn");
+
+    if (!button) {
+        return;
+    }
+
+    button.classList.toggle("show", isCheckerMakerUser(data));
+
+}
+
+/* Page that lists pending KYC and allows approve / reject */
+const CHECKER_MAKER_PAGE = "/customer/checker-maker";
+
+function openCheckerMaker() {
+
+    const button = document.getElementById("checkerMakerBtn");
+
+    if (!button) {
+        return;
+    }
+
+    /* Extra safety: never open the page for any other user */
+    if (!isCheckerMakerUser(currentProfileData)) {
+        return;
+    }
+
+    if (button.disabled) {
+        return;
+    }
+
+    /* Show feedback while the new page loads */
+    button.disabled = true;
+    button.textContent = "Opening...";
+
+    /* Restore the button if the user comes back with the browser Back button
+       (the page can be restored from the back/forward cache) */
+    window.addEventListener("pageshow", function restoreButton(event) {
+
+        if (event.persisted) {
+            button.disabled = false;
+            button.textContent = "🛡️ Checker / Maker";
+            window.removeEventListener("pageshow", restoreButton);
+        }
+
+    });
+
+    window.location.href = CHECKER_MAKER_PAGE;
+
+}
+
+
+/* =========================
+   SAVED PROFILE PICTURE
+   (loaded from the server, so it survives logout / login)
+========================= */
+
+/* The API returns raw base64 without a MIME type, so detect it from the first bytes. */
+function detectImageMime(base64) {
+
+    if (base64.startsWith("/9j/")) {
+        return "image/jpeg";
+    }
+
+    if (base64.startsWith("iVBORw0KGgo")) {
+        return "image/png";
+    }
+
+    if (base64.startsWith("UklGR")) {
+        return "image/webp";
+    }
+
+    return "image/jpeg";
+
+}
+
+function applyProfilePicture(src) {
+
+    const avatar = document.getElementById("profileAvatar");
+    const image = document.getElementById("profileAvatarImg");
+
+    if (!src) {
+        avatar.classList.remove("has-image");
+        return;
+    }
+
+    image.onload = function() {
+        avatar.classList.add("has-image");
+    };
+
+    /* if the image cannot be displayed, fall back to the initials */
+    image.onerror = function() {
+        avatar.classList.remove("has-image");
+    };
+
+    image.src = src;
+
+}
+
+async function loadProfilePicture() {
+
+    try {
+
+        const response = await fetch(PROFILE_PICTURE_API, {
+
+            method: "GET",
+
+            credentials: "same-origin",
+
+            cache: "no-store",
+
+            headers: {
+                "Accept": "application/json"
+            }
+
+        });
+
+        const result = await response.json();
+
+        /* no KYC record / no picture yet -> keep the initials */
+        if (!response.ok ||
+            String(result.RESP_STATUS).toUpperCase() === "FAIL") {
+
+            return;
+
+        }
+
+        const kycData = getProfileData(result);
+
+        if (!kycData) {
+            return;
+        }
+
+        /* KYC status badge */
+        setProfileKycBadge(kycData.kycStatus, kycData.rejectionReason);
+
+        currentProfileData = {
+            ...currentProfileData,
+            kycStatus: kycData.kycStatus,
+            rejectionReason: kycData.rejectionReason
+        };
+
+        /* picture */
+        const picture = kycData.profilePicture;
+
+        if (!picture || typeof picture !== "string") {
+            return;
+        }
+
+        /* if the backend ever sends a ready data URL, use it as it is */
+        const src = picture.startsWith("data:")
+            ? picture
+            : "data:" + detectImageMime(picture) + ";base64," + picture;
+
+        applyProfilePicture(src);
+
+    } catch (error) {
+
+        /* the picture is optional, so never break the dashboard because of it */
+        console.warn("Profile picture not loaded:", error);
+
+    }
 
 }
 
@@ -2163,14 +2965,14 @@ async function openUserProfile() {
 
         const userData = getProfileData(data);
 
-        currentProfileData = userData;
+        currentProfileData = { ...currentProfileData, ...userData };
 
         document.getElementById("welcomeUserName").textContent =
             userData.userName || "User";
 
         updateProfileIdentity(userData);
 
-        displayUserProfile(userData);
+        displayUserProfile(currentProfileData);
 
     } catch (error) {
 
@@ -2183,6 +2985,42 @@ async function openUserProfile() {
         `;
 
     }
+
+}
+
+
+/* =========================
+   FOOTER BUTTONS (VIEW MODE)
+   Change Password comes before Edit Profile
+========================= */
+
+function renderViewFooterActions() {
+
+    document.getElementById("profileFooterText").textContent =
+        "✦ Keep your personal information up to date.";
+
+    document.getElementById("profileFooterActions").innerHTML = `
+
+        <div class="profile-footer-actions">
+
+            <button type="button"
+                    class="password-btn"
+                    onclick="showChangePassword()">
+
+                🔒 Change Password
+
+            </button>
+
+            <button type="button"
+                    onclick="enableProfileEdit()">
+
+                ✏️ Edit Profile
+
+            </button>
+
+        </div>
+
+    `;
 
 }
 
@@ -2330,19 +3168,7 @@ function displayUserProfile(data) {
 
     `;
 
-    document.getElementById("profileFooterText").textContent =
-        "✦ Keep your personal information up to date.";
-
-    document.getElementById("profileFooterActions").innerHTML = `
-
-        <button type="button"
-                onclick="enableProfileEdit()">
-
-            ✏️ Edit Profile
-
-        </button>
-
-    `;
+    renderViewFooterActions();
 
 }
 
@@ -2552,10 +3378,10 @@ function enableProfileEdit() {
 
 
 /* =========================
-   SUCCESS MESSAGE
+   TOAST (SUCCESS / ERROR)
 ========================= */
 
-function showProfileSuccessMessage() {
+function showProfileToast(title, subtext, isError) {
 
     clearTimeout(profileSuccessTimer);
 
@@ -2573,26 +3399,27 @@ function showProfileSuccessMessage() {
 
     toast.id = "profileSuccessToast";
 
-    toast.className = "profile-success-toast";
+    toast.className =
+        "profile-success-toast" + (isError ? " error" : "");
 
-    toast.setAttribute("role", "status");
+    toast.setAttribute("role", isError ? "alert" : "status");
 
-    toast.setAttribute("aria-live", "polite");
+    toast.setAttribute("aria-live", isError ? "assertive" : "polite");
 
     toast.innerHTML = `
 
         <div class="success-icon">
-            ✓
+            ${isError ? "!" : "✓"}
         </div>
 
         <div>
 
             <div class="success-text">
-                Profile Updated Successfully!
+                ${escapeHtml(title)}
             </div>
 
             <div class="success-subtext">
-                Your personal information has been saved securely.
+                ${escapeHtml(subtext)}
             </div>
 
         </div>
@@ -2602,6 +3429,13 @@ function showProfileSuccessMessage() {
     `;
 
     content.prepend(toast);
+
+    /* make sure the toast is visible */
+    const body = document.getElementById("profileBody");
+
+    if (body) {
+        body.scrollTop = 0;
+    }
 
     profileSuccessTimer = setTimeout(() => {
 
@@ -2618,6 +3452,16 @@ function showProfileSuccessMessage() {
         }, 350);
 
     }, 5000);
+
+}
+
+function showProfileSuccessMessage() {
+
+    showProfileToast(
+        "Profile Updated Successfully!",
+        "Your personal information has been saved securely.",
+        false
+    );
 
 }
 
@@ -2810,6 +3654,7 @@ async function saveProfileChanges() {
 
 /* =========================
    CANCEL PROFILE EDIT
+   (also used by Change Password)
 ========================= */
 
 function cancelProfileEdit() {
@@ -2817,6 +3662,607 @@ function cancelProfileEdit() {
     clearTimeout(profileSuccessTimer);
 
     displayUserProfile(currentProfileData);
+
+}
+
+
+/* =========================
+   CHANGE PASSWORD
+   POST /customer/change/password
+   body: { oldPassword, password, confirmPassword }
+========================= */
+
+function passwordField(id, label, autocomplete, extra) {
+
+    return `
+
+        <div class="profile-item editing full-width">
+
+            <div class="profile-label">
+                ${label}
+            </div>
+
+            <div class="pw-wrap">
+
+                <input type="password"
+                       id="${id}"
+                       class="profile-input"
+                       maxlength="100"
+                       autocomplete="${autocomplete}"
+                       onkeydown="if(event.key === 'Enter') savePasswordChange()"
+                       ${id === "pwNew" ? 'oninput="updatePasswordStrength(this.value)"' : ""}>
+
+                <button type="button"
+                        class="pw-toggle"
+                        aria-label="Show password"
+                        onclick="togglePasswordVisibility('${id}', this)">
+                    👁️
+                </button>
+
+            </div>
+
+            ${extra || ""}
+
+        </div>
+
+    `;
+
+}
+
+function showChangePassword() {
+
+    clearTimeout(profileSuccessTimer);
+
+    const content =
+        document.getElementById("profileContent");
+
+    const meter = `
+        <div class="pw-meter"><span id="pwMeterFill"></span></div>
+        <div class="pw-meter-text" id="pwMeterText"></div>
+    `;
+
+    content.innerHTML = `
+
+        <div id="profileMessage"
+             class="profile-message">
+        </div>
+
+        <div class="profile-section">
+
+            <div class="profile-section-title">
+
+                <div class="profile-section-icon">
+                    🔒
+                </div>
+
+                Change Password
+
+            </div>
+
+            <div class="profile-grid">
+
+                ${passwordField("pwOld", "Current Password", "current-password")}
+
+                ${passwordField("pwNew", "New Password", "new-password", meter)}
+
+                ${passwordField("pwConfirm", "Confirm New Password", "new-password")}
+
+            </div>
+
+            <div class="pw-hint">
+                🛡️ Use at least ${MIN_PASSWORD_LENGTH} characters with a mix of
+                upper &amp; lower case letters, numbers and symbols.
+                Your new password must be different from your current one.
+            </div>
+
+        </div>
+
+    `;
+
+    document.getElementById("profileFooterText").textContent =
+        "✦ Keep your account secure with a strong password.";
+
+    document.getElementById("profileFooterActions").innerHTML = `
+
+        <div class="profile-footer-actions">
+
+            <button type="button"
+                    class="cancel-btn"
+                    onclick="cancelProfileEdit()">
+
+                Cancel
+
+            </button>
+
+            <button type="button"
+                    id="savePasswordBtn"
+                    onclick="savePasswordChange()">
+
+                🔒 Update Password
+
+            </button>
+
+        </div>
+
+    `;
+
+    const firstField = document.getElementById("pwOld");
+
+    if (firstField) {
+        firstField.focus();
+    }
+
+}
+
+function togglePasswordVisibility(inputId, button) {
+
+    const input = document.getElementById(inputId);
+
+    if (!input) {
+        return;
+    }
+
+    const show = input.type === "password";
+
+    input.type = show ? "text" : "password";
+
+    button.textContent = show ? "🙈" : "👁️";
+
+    button.setAttribute("aria-label",
+        show ? "Hide password" : "Show password");
+
+}
+
+function updatePasswordStrength(value) {
+
+    const fill = document.getElementById("pwMeterFill");
+    const text = document.getElementById("pwMeterText");
+
+    if (!fill || !text) {
+        return;
+    }
+
+    if (!value) {
+        fill.style.width = "0";
+        text.textContent = "";
+        return;
+    }
+
+    let score = 0;
+
+    if (value.length >= MIN_PASSWORD_LENGTH) score++;
+    if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
+    if (/\d/.test(value)) score++;
+    if (/[^A-Za-z0-9]/.test(value)) score++;
+
+    const levels = [
+        { width: "25%",  color: "#f43f5e", label: "Weak" },
+        { width: "25%",  color: "#f43f5e", label: "Weak" },
+        { width: "50%",  color: "#f59e0b", label: "Fair" },
+        { width: "75%",  color: "#3b82f6", label: "Good" },
+        { width: "100%", color: "#10b981", label: "Strong" }
+    ];
+
+    const level = levels[score];
+
+    fill.style.width = level.width;
+    fill.style.background = level.color;
+
+    text.textContent = "Password strength: " + level.label;
+
+}
+
+async function savePasswordChange() {
+
+    const saveButton =
+        document.getElementById("savePasswordBtn");
+
+    if (!saveButton || saveButton.disabled) {
+        return;
+    }
+
+    const oldPassword =
+        document.getElementById("pwOld").value;
+
+    const password =
+        document.getElementById("pwNew").value;
+
+    const confirmPassword =
+        document.getElementById("pwConfirm").value;
+
+    const message =
+        document.getElementById("profileMessage");
+
+    const showError = text => {
+        message.className = "profile-message error";
+        message.textContent = "⚠️ " + text;
+    };
+
+    /* VALIDATION (mirrors the backend checks) */
+
+    if (!oldPassword.trim()) {
+        showError("Please enter your current password.");
+        return;
+    }
+
+    if (!password.trim()) {
+        showError("Please enter a new password.");
+        return;
+    }
+
+    if (!confirmPassword.trim()) {
+        showError("Please confirm your new password.");
+        return;
+    }
+
+    if (password === oldPassword) {
+        showError("New password must be different from the current password.");
+        return;
+    }
+
+    if (password.length < MIN_PASSWORD_LENGTH) {
+        showError("New password must be at least " +
+                  MIN_PASSWORD_LENGTH + " characters long.");
+        return;
+    }
+
+    if (password !== confirmPassword) {
+        showError("New password and confirm password do not match.");
+        return;
+    }
+
+    /* API REQUEST */
+
+    try {
+
+        saveButton.disabled = true;
+
+        saveButton.textContent = "Updating...";
+
+        const response = await fetch("/customer/change/password", {
+
+            method: "POST",
+
+            credentials: "same-origin",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                oldPassword: oldPassword,
+                password: password,
+                confirmPassword: confirmPassword
+            })
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok ||
+            String(result.RESP_STATUS).toUpperCase() === "FAIL") {
+
+            throw new Error(
+                result.REASON ||
+                result.INFORMATION ||
+                "Unable to change password."
+            );
+
+        }
+
+        /* BACK TO PROFILE VIEW + SUCCESS TOAST */
+
+        displayUserProfile(currentProfileData);
+
+        showProfileToast(
+            "Password Changed Successfully!",
+            "Use your new password the next time you log in.",
+            false
+        );
+
+    } catch (error) {
+
+        console.error("Change Password Error:", error);
+
+        showError(error.message);
+
+        if (saveButton.isConnected) {
+
+            saveButton.disabled = false;
+
+            saveButton.textContent = "🔒 Update Password";
+
+        }
+
+    }
+
+}
+
+
+/* =========================
+   PROFILE PICTURE UPLOAD
+   POST /customer/e-kyc/upload  (multipart, field: "file")
+========================= */
+
+function initProfilePictureUpload() {
+
+    const avatar = document.getElementById("profileAvatar");
+    const input = document.getElementById("profilePictureInput");
+
+    /* keyboard access */
+    avatar.addEventListener("keydown", function(event) {
+
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            triggerProfilePictureUpload();
+        }
+
+    });
+
+    input.addEventListener("change", function() {
+
+        const file = input.files && input.files[0];
+
+        /* reset so the same file can be picked again */
+        input.value = "";
+
+        if (file) {
+            uploadProfilePicture(file);
+        }
+
+    });
+
+}
+
+function triggerProfilePictureUpload() {
+
+    document.getElementById("profilePictureInput").click();
+
+}
+
+/* =========================
+   KYC REQUIRED POPUP
+   (opened from the locked Trading card)
+========================= */
+
+function openKycPopup() {
+
+    const status = String(currentProfileData.kycStatus || "").toUpperCase();
+
+    const message = document.getElementById("kycPopupMessage");
+    const uploadBtn = document.getElementById("kycPopupUploadBtn");
+    const laterBtn = document.getElementById("kycPopupLaterBtn");
+
+    if (status === "P") {
+
+        /* already submitted: nothing to upload, just wait for approval */
+        message.textContent =
+            "Your KYC is pending approval. Trading will unlock once it is verified.";
+
+        uploadBtn.style.display = "none";
+        laterBtn.textContent = "Got it";
+
+    } else {
+
+        message.textContent = status === "F"
+            ? "Your KYC was rejected. Please upload a new profile picture to complete KYC."
+            : "Please upload profile picture to complete KYC.";
+
+        uploadBtn.style.display = "";
+        laterBtn.textContent = "Maybe Later";
+
+    }
+
+    document.getElementById("kycPopupOverlay").classList.add("show");
+
+    (status === "P" ? laterBtn : uploadBtn).focus();
+
+}
+
+function closeKycPopup() {
+
+    document.getElementById("kycPopupOverlay").classList.remove("show");
+
+}
+
+/* "Upload Picture": open the profile window and the file chooser */
+function kycPopupUpload() {
+
+    closeKycPopup();
+
+    openUserProfile();
+
+    /* still inside the click, so the browser allows the file chooser */
+    triggerProfilePictureUpload();
+
+}
+
+/* Locked Trading card: explain what the user has to do, based on KYC status */
+function updateTradingLock(code) {
+
+    const text = document.getElementById("tradingLockText");
+    const cta = document.getElementById("tradingLockCta");
+
+    /* the locked card exists only when KYC is not approved */
+    if (!text || !cta) {
+        return;
+    }
+
+    if (code === "P") {
+
+        text.textContent = "KYC pending approval. Trading unlocks once it is verified.";
+        cta.textContent = "View KYC status →";
+
+    } else if (code === "F") {
+
+        text.textContent = "KYC was rejected. Upload a new picture to access Trading.";
+        cta.textContent = "Re-submit KYC →";
+
+    } else {
+
+        text.textContent = "Do KYC to access Trading";
+        cta.textContent = "Complete KYC →";
+
+    }
+
+}
+
+function setProfileKycBadge(status, rejectionReason) {
+
+    const badge = document.getElementById("profileKycBadge");
+
+    if (!badge || !status) {
+        return;
+    }
+
+    const code = String(status).toUpperCase();
+
+    updateTradingLock(code);
+
+    const labels = {
+        P: "KYC: Pending",
+        F: "KYC: Rejected",
+        S: "KYC: Verified",
+        A: "KYC: Verified",
+        V: "KYC: Verified"
+    };
+
+    badge.textContent = labels[code] || ("KYC: " + code);
+
+    /* show the rejection reason on hover */
+    badge.title = (code === "F" && rejectionReason)
+        ? "Reason: " + rejectionReason
+        : "";
+
+    badge.classList.remove("ok", "fail");
+
+    if (code === "F") {
+        badge.classList.add("fail");
+    } else if (code === "S" || code === "A" || code === "V") {
+        badge.classList.add("ok");
+    }
+
+    badge.classList.add("show");
+
+}
+
+async function uploadProfilePicture(file) {
+
+    const avatar = document.getElementById("profileAvatar");
+    const image = document.getElementById("profileAvatarImg");
+
+    /* CLIENT-SIDE VALIDATION */
+
+    if (!ALLOWED_PICTURE_TYPES.includes(file.type)) {
+
+        showProfileToast(
+            "Unsupported file format",
+            "Please choose a JPG, PNG or WEBP image.",
+            true
+        );
+
+        return;
+
+    }
+
+    if (file.size > MAX_PICTURE_SIZE_MB * 1024 * 1024) {
+
+        showProfileToast(
+            "Image is too large",
+            "Please choose a picture smaller than " +
+                MAX_PICTURE_SIZE_MB + " MB.",
+            true
+        );
+
+        return;
+
+    }
+
+    const formData = new FormData();
+
+    formData.append("file", file);
+
+    avatar.classList.add("uploading");
+
+    try {
+
+        /* do NOT set Content-Type: the browser adds the multipart boundary */
+        const response = await fetch("/customer/e-kyc/upload", {
+
+            method: "POST",
+
+            credentials: "same-origin",
+
+            body: formData
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok ||
+            String(result.RESP_STATUS).toUpperCase() === "FAIL") {
+
+            throw new Error(
+                result.REASON ||
+                result.INFORMATION ||
+                "Unable to upload profile picture."
+            );
+
+        }
+
+        const kycData = getProfileData(result);
+
+        /* SHOW THE NEW PICTURE IMMEDIATELY */
+
+        if (profilePicturePreviewUrl) {
+            URL.revokeObjectURL(profilePicturePreviewUrl);
+        }
+
+        profilePicturePreviewUrl = URL.createObjectURL(file);
+
+        image.onload = function() {
+            avatar.classList.add("has-image");
+        };
+
+        image.src = profilePicturePreviewUrl;
+
+        avatar.classList.add("has-image");
+
+        /* KYC STATUS BADGE */
+
+        setProfileKycBadge(
+            kycData && kycData.kycStatus,
+            kycData && kycData.rejectionReason
+        );
+
+        currentProfileData = {
+            ...currentProfileData,
+            profilePicture: kycData && kycData.profilePicture,
+            kycStatus: kycData && kycData.kycStatus,
+            rejectionReason: kycData && kycData.rejectionReason
+        };
+
+        showProfileToast(
+            "Profile Picture Uploaded!",
+            "Your E-KYC submission is received and is pending verification.",
+            false
+        );
+
+    } catch (error) {
+
+        console.error("Profile Picture Upload Error:", error);
+
+        showProfileToast(
+            "Upload failed",
+            error.message,
+            true
+        );
+
+    } finally {
+
+        avatar.classList.remove("uploading");
+
+    }
 
 }
 
@@ -2926,6 +4372,8 @@ function closeProfileOutside(event) {
 document.addEventListener("keydown", function(event) {
 
     if (event.key === "Escape") {
+
+        closeKycPopup();
 
         closeUserProfile();
 

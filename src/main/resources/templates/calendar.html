@@ -221,6 +221,21 @@ body{
 .event-save:disabled{opacity:.65;cursor:wait}
 .event-hint{color:#64748b;font-size:12px;margin-top:6px}
 
+/* CONFIRM DIALOG */
+.confirm-modal{position:relative;width:100%;max-width:420px;background:#fff;border-radius:26px;padding:34px 28px 26px;text-align:center;
+  box-shadow:0 30px 70px rgba(0,0,0,.3);animation:pop .3s ease;overflow:hidden}
+.confirm-modal::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:linear-gradient(90deg,#f43f5e,#f97316)}
+.confirm-icon{width:68px;height:68px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;
+  background:linear-gradient(135deg,#fff1f2,#ffe4e6);border:1px solid #fecdd3;box-shadow:0 12px 22px -8px rgba(225,29,72,.4)}
+.confirm-modal h3{font-family:var(--serif);font-size:23px;color:var(--ink);margin-bottom:10px}
+.confirm-modal p{color:#64748b;font-size:14px;line-height:1.7}
+.confirm-modal p strong{color:var(--ink)}
+.confirm-actions{display:flex;gap:12px;margin-top:24px}
+.confirm-actions button{flex:1;border:0;border-radius:999px;padding:13px 18px;font-size:13px;font-weight:800;cursor:pointer;transition:.25s}
+.confirm-actions button:hover{transform:translateY(-2px)}
+.confirm-cancel{background:#f1f5f9;color:#475569}
+.confirm-ok{color:#fff;background:linear-gradient(135deg,#e11d48,#f43f5e);box-shadow:0 10px 20px -6px rgba(225,29,72,.5)}
+
 /* TOASTS */
 .toast-container{position:fixed;top:92px;right:25px;z-index:2000;display:flex;flex-direction:column;gap:12px;width:min(380px,calc(100% - 30px));pointer-events:none}
 .toast-message{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;background:#fff;border-radius:18px;border-left:6px solid #22c55e;
@@ -277,6 +292,20 @@ body{
 .msum:hover .ico{transform:rotate(-8deg) scale(1.08)}
 .event-row:hover .event-date{transform:scale(1.06) rotate(-3deg)}
 
+/* DAILY TRADING PROFIT / LOSS */
+.calendar-day{display:flex;flex-direction:column}
+.calendar-day.today .date-number{color:#fff}
+.pl-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin-top:auto;padding:4px 0 2px;
+  text-align:center;font-weight:800;line-height:1.1}
+.pl-chip .pl-dot{font-size:24px;line-height:1;filter:drop-shadow(0 4px 6px rgba(30,27,75,.22));transition:transform .25s}
+.calendar-day:hover .pl-chip .pl-dot{transform:scale(1.18)}
+.pl-chip .pl-amt{max-width:100%;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent;font-variant-numeric:tabular-nums}
+.pl-profit .pl-amt{color:#047857;background:#ecfdf5;border-color:#a7f3d0}
+.pl-loss .pl-amt{color:#be123c;background:#fff1f2;border-color:#fecdd3}
+.calendar-day.day-profit{background:linear-gradient(180deg,#fff 40%,#f0fdf7)}
+.calendar-day.day-loss{background:linear-gradient(180deg,#fff 40%,#fff5f6)}
+
 @media (max-width:650px){
   .next-event{flex-wrap:wrap;padding:12px 14px}
   .next-event .ne-pill{margin-left:0}
@@ -309,6 +338,8 @@ body{
   .calendar-day{min-height:78px;padding:6px;border-radius:12px}
   .date-number{width:24px;height:24px;font-size:11px}
   .event{padding:3px 5px;font-size:8px}
+  .pl-chip .pl-dot{font-size:16px}
+  .pl-chip .pl-amt{font-size:9.5px;padding:2px 6px}
   .events-card{padding:18px 14px}
   .event-row{flex-wrap:wrap;gap:10px;padding:14px 12px 14px 18px}
   .event-date{width:52px;min-width:52px}
@@ -390,6 +421,9 @@ body{
                 <div class="legend-item"><span class="legend-dot dot-goal"></span>🎯 Goal</div>
                 <div class="legend-item"><span class="legend-dot dot-investment"></span>📈 Investment</div>
                 <div class="legend-item"><span class="legend-dot dot-bill"></span>🧾 Bill / EMI</div>
+                <div class="legend-item">🟢 Trading Profit</div>
+                <div class="legend-item">🔴 Trading Loss</div>
+                <div class="legend-item">⚪ No Profit / Loss</div>
             </div>
 
         </div>
@@ -408,6 +442,18 @@ body{
 
 </main>
 
+
+<div class="modal-overlay" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="confirm-modal">
+    <div class="confirm-icon">🗑️</div>
+    <h3 id="confirmTitle">Delete Event?</h3>
+    <p id="confirmText"></p>
+    <div class="confirm-actions">
+      <button type="button" class="confirm-cancel" id="confirmCancel">Cancel</button>
+      <button type="button" class="confirm-ok" id="confirmOk">Yes, Delete</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="false"></div>
 
@@ -486,6 +532,19 @@ body{
 <script>
 
     /* =========================
+       SESSION EXPIRED HANDLING
+       (API returns 401 + REDIRECT_URL when the login session has ended)
+    ========================= */
+
+    async function redirectIfSessionExpired(response) {
+        if (response.status !== 401) return false;
+        let data = {};
+        try { data = await response.clone().json(); } catch (e) { data = {}; }
+        window.location.replace(data.REDIRECT_URL || "/customer/session-expired");
+        return true;
+    }
+
+    /* =========================
        CALENDAR DATA
     ========================= */
 
@@ -547,9 +606,14 @@ body{
             // This GET endpoint must return all saved FinEventDetails records as JSON.
             const response = await fetch("/finova/api/v1/events", {
                 method: "GET",
+                credentials: "same-origin",
                 headers: { "Accept": "application/json" },
                 cache: "no-store"
             });
+
+            // session ended -> go to the session-expired page
+            if (await redirectIfSessionExpired(response)) return;
+
             if (!response.ok) {
                 const responseText = await response.text();
                 throw new Error(getApiErrorMessage(
@@ -594,6 +658,72 @@ body{
     }
 
     let currentDate = new Date();
+
+    /* =========================
+       DAILY TRADING PROFIT / LOSS
+    ========================= */
+
+    // key "yyyy-MM-dd" -> { netPL, totalTrades, profitTrades, lossTrades }
+    let dailyPL = {};
+
+    function plKey(year, month, day) {
+        return year + "-" + String(month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+    }
+
+    function formatPL(value) {
+        return "₹" + Math.abs(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    async function loadDailyPL() {
+
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+
+        try {
+
+            const response = await fetch(
+                "/finova/api/v1/daily-profit-loss?year=" + year + "&month=" + (month + 1),
+                {
+                    method: "GET",
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                }
+            );
+
+            if (await redirectIfSessionExpired(response)) return;
+
+            let data = {};
+            try { data = await response.json(); } catch (e) { data = {}; }
+
+            if (!response.ok || String(data.RESP_STATUS).toUpperCase() === "FAIL") {
+                throw new Error(getApiErrorMessage(data, "Unable to load trading profit/loss."));
+            }
+
+            // clear this month, then fill it with fresh data
+            const prefix = year + "-" + String(month + 1).padStart(2, "0") + "-";
+            Object.keys(dailyPL).forEach(function(key) {
+                if (key.startsWith(prefix)) delete dailyPL[key];
+            });
+
+            (data.DATA || []).forEach(function(row) {
+                const key = String(row.tradeDate || "").substring(0, 10);   // yyyy-MM-dd
+                if (!key) return;
+                dailyPL[key] = {
+                    netPL: Number(row.netPL || 0),
+                    totalTrades: Number(row.totalTrades || 0),
+                    profitTrades: Number(row.profitTrades || 0),
+                    lossTrades: Number(row.lossTrades || 0)
+                };
+            });
+
+            renderCalendar();
+
+        } catch (error) {
+            console.error("Error loading daily profit/loss:", error);
+            showToast(error.message || "Could not load trading profit/loss.", "error", "Unable to Load P/L");
+        }
+    }
 
     /* =========================
        MONTH SUMMARY
@@ -756,82 +886,39 @@ body{
     function renderCalendar() {
 
         const year = currentDate.getFullYear();
-
         const month = currentDate.getMonth();
 
-        const monthNames = [
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December"
-        ];
+        const monthNames = ["January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"];
 
-        document.getElementById("monthYear").innerText =
-            monthNames[month] + " " + year;
+        document.getElementById("monthYear").innerText = monthNames[month] + " " + year;
 
-        const calendarGrid =
-            document.getElementById("calendarGrid");
-
+        const calendarGrid = document.getElementById("calendarGrid");
         calendarGrid.innerHTML = "";
 
-        const dayNames = [
-            "Sun",
-            "Mon",
-            "Tue",
-            "Wed",
-            "Thu",
-            "Fri",
-            "Sat"
-        ];
-
-        dayNames.forEach(function(day) {
-
-            const dayElement =
-                document.createElement("div");
-
+        ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function(day) {
+            const dayElement = document.createElement("div");
             dayElement.className = "day-name";
-
             dayElement.innerText = day;
-
             calendarGrid.appendChild(dayElement);
-
         });
 
-        const firstDay =
-            new Date(year, month, 1).getDay();
-
-        const daysInMonth =
-            new Date(year, month + 1, 0).getDate();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
 
         for (let i = 0; i < firstDay; i++) {
-
-            const emptyDay =
-                document.createElement("div");
-
-            emptyDay.className =
-                "calendar-day empty";
-
+            const emptyDay = document.createElement("div");
+            emptyDay.className = "calendar-day empty";
             calendarGrid.appendChild(emptyDay);
-
         }
 
         const today = new Date();
+        const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
         for (let day = 1; day <= daysInMonth; day++) {
 
-            const dayElement =
-                document.createElement("div");
-
-            dayElement.className =
-                "calendar-day";
+            const dayElement = document.createElement("div");
+            dayElement.className = "calendar-day";
 
             const weekdayIndex = (firstDay + day - 1) % 7;
 
@@ -839,78 +926,85 @@ body{
                 dayElement.classList.add("weekend");
             }
 
-            if (new Date(year, month, day) <
-                new Date(today.getFullYear(), today.getMonth(), today.getDate())) {
+            if (new Date(year, month, day) < todayStart) {
                 dayElement.classList.add("past");
             }
 
             dayElement.style.animationDelay = (day * 12) + "ms";
 
-            if (
-                day === today.getDate() &&
-                month === today.getMonth() &&
-                year === today.getFullYear()
-            ) {
-
+            if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
                 dayElement.classList.add("today");
-
             }
 
-            const dateNumber =
-                document.createElement("div");
-
-            dateNumber.className =
-                "date-number";
-
+            const dateNumber = document.createElement("div");
+            dateNumber.className = "date-number";
             dateNumber.innerText = day;
-
             dayElement.appendChild(dateNumber);
 
+            /* financial events */
             const dayEvents = getEventsForDate(year, month, day);
 
             dayEvents.slice(0, 2).forEach(function(event) {
-
-                    const eventElement =
-                        document.createElement("div");
-
-                    eventElement.className =
-                        "event event-" + event.type;
-
-                    eventElement.innerText =
-                        event.title;
-
-                    dayElement.appendChild(eventElement);
-
+                const eventElement = document.createElement("div");
+                eventElement.className = "event event-" + event.type;
+                eventElement.innerText = event.title;
+                dayElement.appendChild(eventElement);
             });
 
             if (dayEvents.length > 2) {
-
                 const moreElement = document.createElement("span");
-
                 moreElement.className = "event-more";
-
                 moreElement.textContent = "+" + (dayEvents.length - 2) + " more";
-
-                moreElement.title = dayEvents.map(function(event) {
-                    return event.title;
-                }).join(", ");
-
+                moreElement.title = dayEvents.map(function(event) { return event.title; }).join(", ");
                 dayElement.appendChild(moreElement);
             }
 
-            dayElement.addEventListener(
-                "click",
-                function() {
-                    selectDate(year, month, day);
+            /* trading profit / loss for this date */
+            const pl = dailyPL[plKey(year, month, day)];
+
+            if (pl) {
+
+                const chip = document.createElement("div");
+                chip.className = "pl-chip";
+
+                const dot = document.createElement("span");
+                dot.className = "pl-dot";
+
+                dayElement.classList.add(pl.netPL > 0 ? "day-profit" : pl.netPL < 0 ? "day-loss" : "day-flat");
+                chip.classList.add(pl.netPL > 0 ? "pl-profit" : pl.netPL < 0 ? "pl-loss" : "pl-flat");
+
+                if (pl.netPL > 0) {
+                    dot.textContent = "🟢";
+                    chip.title = "Total profit: " + formatPL(pl.netPL);
+                } else if (pl.netPL < 0) {
+                    dot.textContent = "🔴";
+                    chip.title = "Total loss: " + formatPL(pl.netPL);
+                } else {
+                    dot.textContent = "⚪";
+                    chip.title = "No profit or loss";
                 }
-            );
+
+                chip.appendChild(dot);
+
+                /* amount below the emoji (nothing for zero) */
+                if (pl.netPL !== 0) {
+                    const amount = document.createElement("span");
+                    amount.className = "pl-amt";
+                    amount.textContent = formatPL(pl.netPL);
+                    chip.appendChild(amount);
+                }
+
+                dayElement.appendChild(chip);
+            }
+
+            dayElement.addEventListener("click", function() {
+                selectDate(year, month, day);
+            });
 
             calendarGrid.appendChild(dayElement);
-
         }
 
         renderMonthSummary();
-
     }
 
     /* =========================
@@ -918,31 +1012,21 @@ body{
     ========================= */
 
     function previousMonth() {
-
-        currentDate.setMonth(
-            currentDate.getMonth() - 1
-        );
-
+        currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
         renderCalendar();
-
+        loadDailyPL();
     }
 
     function nextMonth() {
-
-        currentDate.setMonth(
-            currentDate.getMonth() + 1
-        );
-
+        currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
         renderCalendar();
-
+        loadDailyPL();
     }
 
     function goToToday() {
-
         currentDate = new Date();
-
         renderCalendar();
-
+        loadDailyPL();
     }
 
 
@@ -1022,13 +1106,18 @@ body{
 
     function selectDate(year, month, day) {
 
-        const selectedDate =
-            day + "/" +
-            (month + 1) + "/" +
-            year;
+        const selectedDate = day + "/" + (month + 1) + "/" + year;
+        const pl = dailyPL[plKey(year, month, day)];
+
+        if (pl) {
+            const label = pl.netPL > 0 ? "🟢 Total profit: " + formatPL(pl.netPL)
+                        : pl.netPL < 0 ? "🔴 Total loss: " + formatPL(pl.netPL)
+                        : "⚪ No profit or loss";
+            showToast(label, "info", "Trading on " + selectedDate);
+            return;
+        }
 
         showToast("Selected financial date: " + selectedDate, "info");
-
     }
 
     /* =========================
@@ -1157,9 +1246,13 @@ body{
         try {
             const response = await fetch(editingId ? "/finova/api/v1/update/event" : "/finova/api/v1/add/event", {
                 method: editingId ? "PUT" : "POST",
+                credentials: "same-origin",
                 headers: { "Content-Type": "application/json", "Accept": "application/json" },
                 body: JSON.stringify(requestData)
             });
+
+            // session ended -> go to the session-expired page
+            if (await redirectIfSessionExpired(response)) return;
 
             const responseText = await response.text();
             let responseData = {};
@@ -1257,6 +1350,44 @@ body{
         document.getElementById("eventTitle").focus();
     }
 
+    /* In-page confirmation dialog (replaces window.confirm). Resolves true / false. */
+    function confirmDeleteDialog(eventTitle) {
+        return new Promise(function(resolve) {
+            const modal = document.getElementById("confirmModal");
+            const okBtn = document.getElementById("confirmOk");
+            const cancelBtn = document.getElementById("confirmCancel");
+
+            const text = document.getElementById("confirmText");
+            text.innerHTML = "";
+            text.appendChild(document.createTextNode("Are you sure you want to delete "));
+            const name = document.createElement("strong");
+            name.textContent = "“" + eventTitle + "”";
+            text.appendChild(name);
+            text.appendChild(document.createTextNode("? It will also be removed from future months."));
+
+            function finish(result) {
+                modal.classList.remove("open");
+                okBtn.removeEventListener("click", onOk);
+                cancelBtn.removeEventListener("click", onCancel);
+                modal.removeEventListener("click", onBackdrop);
+                document.removeEventListener("keydown", onKey);
+                resolve(result);
+            }
+            function onOk() { finish(true); }
+            function onCancel() { finish(false); }
+            function onBackdrop(e) { if (e.target === modal) finish(false); }
+            function onKey(e) { if (e.key === "Escape") finish(false); }
+
+            okBtn.addEventListener("click", onOk);
+            cancelBtn.addEventListener("click", onCancel);
+            modal.addEventListener("click", onBackdrop);
+            document.addEventListener("keydown", onKey);
+
+            modal.classList.add("open");
+            cancelBtn.focus();
+        });
+    }
+
     async function deleteFinancialEvent(eventId) {
         const item = recurringEvents.find(function(event) { return String(event.id) === String(eventId); });
         if (!item) return;
@@ -1264,12 +1395,17 @@ body{
             showToast("This event has no database ID and cannot be deleted.", "error");
             return;
         }
-        if (!window.confirm('Delete "' + item.title + '"? This will remove the event from future months too.')) return;
+        if (!(await confirmDeleteDialog(item.title))) return;
         try {
             const response = await fetch("/finova/api/v1/delete/event/" + encodeURIComponent(item.id), {
                 method: "PUT",
+                credentials: "same-origin",
                 headers: { "Accept": "application/json" }
             });
+
+            // session ended -> go to the session-expired page
+            if (await redirectIfSessionExpired(response)) return;
+
             if (!response.ok) {
                 const responseText = await response.text();
                 throw new Error(getApiErrorMessage(
@@ -1384,6 +1520,7 @@ body{
 
     renderCalendar();
     loadFinancialEvents();
+    loadDailyPL();
 
 </script>
 

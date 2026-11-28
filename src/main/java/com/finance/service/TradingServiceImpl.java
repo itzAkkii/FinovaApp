@@ -2,6 +2,7 @@ package com.finance.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +16,7 @@ import com.finance.entity.FinovaUserDetails;
 import com.finance.entity.TradingFundsDetails;
 import com.finance.exception.FinovaException;
 import com.finance.model.AddMoneyRequest;
+import com.finance.model.DailyTradingCalender;
 import com.finance.model.FinTradeRequest;
 import com.finance.repository.FinTradingRepository;
 import com.finance.repository.FinTransactionRepository;
@@ -130,7 +132,7 @@ public class TradingServiceImpl implements TradingService {
 
 	public BigDecimal fetchTradingCapital() {
 		log.debug("[{}] Add Money Service :: ", httpSession.getId());
-		
+
 		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
 				.orElseThrow(() -> {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
@@ -324,8 +326,32 @@ public class TradingServiceImpl implements TradingService {
 					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
 					return new FinovaException("FIN2001");
 				});
-		log.debug("[{}] finovaUserDetails : {}", httpSession.getId(), finovaUserDetails);
 
 		return finTradingRepository.getTradeList(finovaUserDetails.getUserId());
+	}
+
+	@Override
+	public List<DailyTradingCalender> fetchDailyProfitLoss(int year, int month) {
+		log.debug("[{}] GET Daily Trades for {}-{}", httpSession.getId(), year, month);
+
+		FinovaUserDetails finovaUserDetails = Optional.ofNullable(this.customerService.getFinovaUser())
+				.orElseThrow(() -> {
+					log.debug("[{}] ==> Please login to access this service", httpSession.getId());
+					return new FinovaException("FIN2001");
+				});
+
+		String monthPrefix = String.format("%04d-%02d-", year, month) + "%";
+
+		List<DailyTradingCalender> days = new ArrayList<>();
+		for (Object[] row : finTradingRepository.fetchMonthlyTradingCalendar(finovaUserDetails.getUserId(), monthPrefix)) {
+			DailyTradingCalender day = new DailyTradingCalender();
+			day.setTradeDate(row[0].toString());
+			day.setNetPL(new BigDecimal(row[1].toString()));
+			day.setTotalTrades(((Number) row[2]).longValue());
+			day.setProfitTrades(((Number) row[3]).longValue());
+			day.setLossTrades(((Number) row[4]).longValue());
+			days.add(day);
+		}
+		return days;
 	}
 }

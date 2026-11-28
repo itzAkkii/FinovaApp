@@ -503,7 +503,7 @@ async function validateMobileNo() {
 
     const mobileNo = validationMobileNo.value.trim();
 
-    if (!/^[6-9]\d{9}$/.test(mobileNo)) {
+    if (!/^[0-9]{10}$/.test(mobileNo)) {
 
         showNotification(
             "Invalid Mobile Number",

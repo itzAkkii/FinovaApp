@@ -8,8 +8,10 @@ import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 
+import com.finance.entity.FinTradingDetails;
 import com.finance.entity.FinTransactionDetails;
 import com.finance.entity.FinovaUserDetails;
+import com.finance.repository.FinTradingRepository;
 import com.finance.repository.FinTransactionRepository;
 
 import lombok.extern.slf4j.Slf4j;
@@ -20,21 +22,25 @@ public class FinReportMailServiceImpl implements FinReportMailService {
 
 	private final FinTransactionRepository transactionRepository;
 	private final FinMailService finMailService;
+	private final FinTradingRepository finTradingRepository;
 
-	public FinReportMailServiceImpl(FinTransactionRepository transactionRepository, FinMailService finMailService) {
+	public FinReportMailServiceImpl(FinTransactionRepository transactionRepository, FinMailService finMailService,
+			FinTradingRepository finTradingRepository) {
 		this.transactionRepository = transactionRepository;
 		this.finMailService = finMailService;
+		this.finTradingRepository = finTradingRepository;
 	}
 
-	public byte[] generateMonthlyReport(String customerId, int year, int month) {
-		log.debug("Generating Monthly Report for Customer :: {}", customerId);
+	public byte[] generateMonthlyTXNReport(String customerId, int year, int month) {
+		log.debug("Generating Monthly Transaction Report for Customer :: {}", customerId);
 
 		String datePattern = "%-" + String.format("%02d", month) + "-" + year;
 
 		log.info("Customer ID :: {}", customerId);
 		log.info("Date Pattern :: {}", datePattern);
-		
-		List<FinTransactionDetails> monthlyReport = transactionRepository.getMonthlyReportByCustomer(customerId, year, month);
+
+		List<FinTransactionDetails> monthlyReport = transactionRepository.getMonthlyReportByCustomer(customerId, year,
+				month);
 		log.info("Monthly Report Record Count :: {}", monthlyReport.size());
 		if (monthlyReport == null || monthlyReport.isEmpty()) {
 			log.info("No Transactions Found for Customer :: {}", customerId);
@@ -69,33 +75,81 @@ public class FinReportMailServiceImpl implements FinReportMailService {
 		return csvData.toString().getBytes(StandardCharsets.UTF_8);
 	}
 
-	public void sendMonthlyReport(FinovaUserDetails finovaUserDetails, int year, int month) {
+	public void sendMonthlyReport(FinovaUserDetails finovaUserDetails, int year, int month, String reportType) {
+		byte[] report = null;
 
-		byte[] report = generateMonthlyReport(finovaUserDetails.getUserId(), year, month);
+		String reportName = reportType.equalsIgnoreCase("TRANSACTIONS") ? "Transaction" : "Trading";
 
-		if (report.length == 0) {
-			log.info("Monthly Report Skipped :: {}", finovaUserDetails.getUserId());
+		if (reportType.equalsIgnoreCase("TRANSACTIONS")) {
+			report = generateMonthlyTXNReport(finovaUserDetails.getUserId(), year, month);
+		} else if (reportType.equalsIgnoreCase("TRADING")) {
+			report = generateMonthlyTradingReport(finovaUserDetails.getUserId(), year, month);
+		} else {
+			log.warn("Invalid Monthly Report Type :: {}", reportType);
+			return;
+		}
+
+		if (report == null || report.length == 0) {
+			log.info("Monthly {} Report Skipped :: {}", reportName, finovaUserDetails.getUserId());
 			return;
 		}
 
 		String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
-		String fileName = String.format("FINOVA_%s_%d.csv", monthName, year);
-		String subject = String.format("FINOVA Monthly Transaction Report - %s %d", monthName, year);
+		String fileName = String.format("FINOVA_%s_%s_%d.csv", reportName, monthName, year);
+		String subject = String.format("FINOVA Monthly %s Report - %s %d", reportName, monthName, year);
 		String message = String.format("""
 				Dear %s,
 
-				Please find attached your FINOVA monthly transaction report
-				for %s %d.
+				Please find attached your FINOVA monthly %s report for %s %d.
 
 				Thank you for using FINOVA.
 
 				Regards,
 				FINOVA Support Team
-				""", finovaUserDetails.getUserName(), monthName, year);
+				""", finovaUserDetails.getUserName(), reportName.toLowerCase(), monthName, year);
 
 		finMailService.sendMailWithAttachment(finovaUserDetails.getEmail(), subject, message, fileName, report);
+		log.info("Monthly {} Report Email Sent Successfully :: {}", reportName, finovaUserDetails.getEmail());
+	}
 
-		log.info("Monthly Report Email Sent Successfully :: {}", finovaUserDetails.getEmail());
+	private byte[] generateMonthlyTradingReport(String customerId, int year, int month) {
+		log.debug("Generating Monthly Trading Report for Customer :: {}", customerId);
+
+		List<FinTradingDetails> monthlyTradingReport = finTradingRepository.getMonthlyTradeReport(customerId, year,
+				month);
+		if (monthlyTradingReport == null || monthlyTradingReport.isEmpty()) {
+			log.info("No Trading Records Found for Customer :: {}", customerId);
+			return new byte[0];
+		}
+		log.info("Monthly Trading Report Record Count :: {}", monthlyTradingReport.size());
+
+		StringBuilder csvData = new StringBuilder();
+
+		// CSV Header
+		csvData.append("Trade ID,Market,Symbol,Product Type,Instrument Type,")
+				.append("Direction,Entry Date,Entry Time,Entry Price,Exit Price,")
+				.append("Quantity,Stop Loss,Target Price,Brokerage,Broker,")
+				.append("Currency,Description,Net Profit/Loss,Status,Created At\n");
+
+		// CSV Data
+		for (FinTradingDetails trade : monthlyTradingReport) {
+			csvData.append(escapeCsv(trade.getTradeId())).append(",").append(escapeCsv(trade.getMarket())).append(",")
+					.append(escapeCsv(trade.getSymbol())).append(",").append(escapeCsv(trade.getProductType()))
+					.append(",").append(escapeCsv(trade.getInstrumentType())).append(",")
+					.append(escapeCsv(trade.getDirection())).append(",").append(escapeCsv(trade.getEntryDate()))
+					.append(",").append(escapeCsv(trade.getEntryTime())).append(",")
+					.append(escapeCsv(trade.getEntryPrice())).append(",").append(escapeCsv(trade.getExitPrice()))
+					.append(",").append(escapeCsv(trade.getQuantity())).append(",")
+					.append(escapeCsv(trade.getStopLoss())).append(",").append(escapeCsv(trade.getTargetPrice()))
+					.append(",").append(escapeCsv(trade.getBrokerage())).append(",")
+					.append(escapeCsv(trade.getBroker())).append(",").append(escapeCsv(trade.getCurrency())).append(",")
+					.append(escapeCsv(trade.getDesc())).append(",").append(escapeCsv(trade.getNetProfitLoss()))
+					.append(",").append(escapeCsv(trade.getStatus())).append(",")
+					.append(escapeCsv(trade.getCreatedAt())).append("\n");
+		}
+
+		log.info("Monthly Trading CSV Generated :: Customer :: {} Records :: {}", customerId, monthlyTradingReport.size());
+		return csvData.toString().getBytes(StandardCharsets.UTF_8);
 	}
 
 	private String escapeCsv(Object value) {
